@@ -15,6 +15,8 @@ const SHORTCUTS = {
     share: { key: 'c', alt: true },
     clear: { key: 'x', alt: true },
     theme: { key: 'l', alt: true },
+    // 切换语言：G 取 lanGuage；L 已给主题，I/J（macOS 开发者工具）、M/D（macOS 系统级）均被占用。
+    locale: { key: 'g', alt: true },
     save: { key: 's' },
     'save-as': { key: 's', shift: true },
     ...(isFileSystemAccessSupported()
@@ -25,6 +27,8 @@ const SHORTCUTS = {
     // 插入代码块用 mod+Alt+K；纯 Ctrl+K 是全局搜索，两者靠 Alt 精确区分（见 matchesShortcut）。
     'code-block': { key: 'k', alt: true },
     'toggle-editor': { key: '\\' },
+    // 目录是右侧栏，沿用 VS Code「切换右侧辅助栏」的 mod+Alt+B。
+    'toggle-toc': { key: 'b', alt: true },
     palette: { key: 'p' },
     search: { key: 'k' }
 }

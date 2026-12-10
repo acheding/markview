@@ -81,9 +81,9 @@ A Markdown live-preview tool that runs entirely in your browser: write on the le
 | Format document           | `Ctrl + Alt + F`, or "Format document" in the command palette                                       |
 | Insert code block         | `Ctrl + Alt + K`, or "Insert code block" in the command palette                                     |
 | Switch theme              | Theme button in the top-right corner, `Ctrl + Alt + L`, or the command palette                      |
-| Switch language           | `中` / `EN` button in the top-right corner, or "Switch to Chinese" in the command palette           |
+| Switch language           | `中` / `EN` button in the top-right corner, `Ctrl + Alt + G`, or "Switch to Chinese" in the palette |
 | Collapse / expand editor  | `<` in the editor header collapses, `>` in the preview header restores, or `Ctrl + \`               |
-| Hide / show outline       | The outline button at the far right of the preview header, or "Hide outline" in the command palette |
+| Hide / show outline       | The outline button at the far right of the preview header, `Ctrl + Alt + B`, or the command palette |
 | Adjust layout             | Drag the divider between editor and preview; drag the outline's left edge to resize it              |
 | Copy heading link         | Hover a heading in the preview and click the `#` anchor                                             |
 

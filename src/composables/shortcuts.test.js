@@ -19,6 +19,11 @@ describe('shortcutLabel', () => {
         expect(shortcutLabel('toggle-editor')).toMatch(/^(Ctrl|Cmd)\+\\$/)
     })
 
+    it('目录与语言切换有 mod+Alt 键位', () => {
+        expect(shortcutLabel('toggle-toc')).toMatch(/^(Ctrl|Cmd)\+Alt\+B$/)
+        expect(shortcutLabel('locale')).toMatch(/^(Ctrl|Cmd)\+Alt\+G$/)
+    })
+
     it('带 Shift 的组合展示 Shift 段', () => {
         expect(shortcutLabel('save-as')).toMatch(/^(Ctrl|Cmd)\+Shift\+S$/)
     })

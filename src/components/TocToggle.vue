@@ -4,7 +4,7 @@
         v-if="layout.isTocVisible.value"
         class="toolbar-action-button toc-toggle"
         type="button"
-        v-tooltip="label"
+        v-tooltip="{ text: label, keys: shortcutLabel('toggle-toc') }"
         :aria-label="label"
         :aria-pressed="!layout.isTocCollapsed.value"
         @click="layout.setTocCollapsed(!layout.isTocCollapsed.value)"
@@ -27,6 +27,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { shortcutLabel } from '../composables/shortcuts.js'
 import { t } from '../i18n/index.js'
 import { useWorkspace } from '../workspace/workspaceKey.js'
 
