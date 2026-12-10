@@ -58,6 +58,13 @@ export const createCommands = ({
         title: () => (layout.isEditorCollapsed.value ? '展开编辑区' : '折叠编辑区'),
         run: () => actions.setEditorCollapsed(!layout.isEditorCollapsed.value)
     },
+    // 窄屏（≤900px）目录本就不展示，收起/展开无意义，不进面板。
+    {
+        id: 'toggle-toc',
+        title: () => (layout.isTocCollapsed.value ? '展开目录' : '收起目录'),
+        inPalette: () => layout.isTocVisible.value,
+        run: () => layout.setTocCollapsed(!layout.isTocCollapsed.value)
+    },
     // 不透传调用处的事件对象：share 的入参是锚点，只接受显式字符串。
     { id: 'share', title: () => '复制分享链接', run: () => share() },
     { id: 'clear', title: () => '清空当前内容', run: () => actions.clearContent() },
