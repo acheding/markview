@@ -4,19 +4,20 @@
             <img class="toolbar__mark" :src="iconUrl" alt="" aria-hidden="true" />
             <span class="toolbar__header">
                 <span class="toolbar__title">MarkView</span>
-                <span class="toolbar__subtitle">本地 Markdown 实时预览工具</span>
+                <span class="toolbar__subtitle">{{ t('app.subtitle') }}</span>
             </span>
         </div>
 
         <DocumentSearch class="toolbar__search" />
+        <LocaleToggle />
         <ThemeToggle />
         <a
-            v-tooltip="'在 GitHub 上查看源码'"
+            v-tooltip="t('app.githubTooltip')"
             class="toolbar__github"
             href="https://github.com/acheding/markview"
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="在 GitHub 上查看 MarkView 源码"
+            :aria-label="t('app.githubAria')"
         >
             <svg class="toolbar__github-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path
@@ -28,7 +29,9 @@
 </template>
 
 <script setup>
+import { t } from '../i18n/index.js'
 import DocumentSearch from './DocumentSearch.vue'
+import LocaleToggle from './LocaleToggle.vue'
 import ThemeToggle from './ThemeToggle.vue'
 
 // 复用与站点 favicon / PWA 图标一致的 icon.svg，随 base 路径解析。

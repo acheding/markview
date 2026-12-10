@@ -1,5 +1,6 @@
 ﻿import { Marked } from 'marked'
-import { escapeHtml, stripHtml } from '../text.js'
+import { DEFAULT_LOCALE, translate } from '../../i18n/translate.js'
+import { decodeHtmlEntities, escapeHtml, stripHtml } from '../text.js'
 import { highlightCode, loadHighlighter } from './highlightCode.js'
 import { mathExtensions, mathRenderers, loadKatex } from './mathExtension.js'
 import { createSlugger } from './slugger.js'
@@ -239,12 +240,14 @@ const annotateNestedListLines = (item) => {
     }
 }
 
-export const renderMarkdown = async (source) => {
+// 运行在 Worker 中，不依赖 Vue：界面文案按调用方传入的 locale 取（见 i18n/translate.js）。
+export const renderMarkdown = async (source, { locale = DEFAULT_LOCALE } = {}) => {
     const toc = []
+    const t = (key, params) => translate(locale, key, params)
 
     if (!source.trim()) {
         return {
-            html: '<div class="empty-hint">在左侧编辑区输入 Markdown，右侧将实时预览</div>',
+            html: `<div class="empty-hint">${escapeHtml(t('preview.empty'))}</div>`,
             toc
         }
     }
@@ -264,12 +267,16 @@ export const renderMarkdown = async (source) => {
         const needs = scanRenderNeeds(tokens)
         await Promise.all([needs.hljs ? loadHighlighter() : null, needs.katex ? loadKatex() : null])
 
+        const copyLabel = escapeHtml(t('preview.copy'))
+        const copyCodeLabel = escapeHtml(t('preview.copyCode'))
+
         const extensions = {
             renderers: {
                 heading(token) {
                     const text = this.parser.parseInline(token.tokens)
                     const id = slug(token.text)
-                    const title = stripHtml(text || token.text)
+                    // 目录以纯文本展示：去标签后还原实体，否则「A & B」会显示成「A &amp; B」。
+                    const title = decodeHtmlEntities(stripHtml(text || token.text))
                     toc.push({ id, title, level: token.depth, sourceLine: token.sourceLine })
 
                     return `<h${token.depth} id="${escapeHtml(id)}"${getSourceLineAttr(token)}><a class="heading-anchor" href="#${escapeHtml(id)}" aria-hidden="true">#</a>${text}</h${token.depth}>`
@@ -308,9 +315,9 @@ export const renderMarkdown = async (source) => {
                     return (
                         `<div class="code-block"${getCodeSourceLineAttrs(token)}>` +
                         `<div class="code-block__bar">${langBadge}` +
-                        `<button class="code-copy" type="button" title="复制代码" aria-label="复制代码">` +
+                        `<button class="code-copy" type="button" title="${copyCodeLabel}" aria-label="${copyCodeLabel}">` +
                         `<svg class="code-copy__check" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>` +
-                        `<span class="code-copy__label">复制</span>` +
+                        `<span class="code-copy__label">${copyLabel}</span>` +
                         `</button>` +
                         `</div>` +
                         `<pre><code class="hljs${languageClass}">${highlightCode(token.text, language)}</code></pre>` +
@@ -409,7 +416,7 @@ export const renderMarkdown = async (source) => {
         }
     } catch (error) {
         return {
-            html: `<div class="error-hint">解析出错：${escapeHtml(error.message)}</div>`,
+            html: `<div class="error-hint">${escapeHtml(t('preview.parseError', { message: error.message }))}</div>`,
             toc
         }
     }

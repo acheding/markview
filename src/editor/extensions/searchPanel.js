@@ -16,6 +16,8 @@ import { attachTooltip, detachTooltip } from '../../directives/tooltip.js'
 // 与官方面板保持同一契约：查询框带 [main-field] 供 openSearchPanel 聚焦全选；
 // keydown 先走 runScopeHandlers 的 search-panel 作用域（Esc 关闭、F3 跳转；
 // Mod-F 已从键位表剔除，冒泡到全局快捷键后同样回焦查询框）。
+// 界面文案经 state.phrase(英文原文) 取译文（phrases 由 setup.js 的 locale Compartment 按界面语言提供），
+// 切换语言时 update() 检测到译文变化即就地重贴文案。
 
 // 命中计数上限：超过即显示 999+，避免极端查询全文迭代过久。
 const MAX_COUNT = 999
@@ -72,14 +74,14 @@ class MarkviewSearchPanel {
         this.query = getSearchQuery(view.state)
         this.top = true
         this.commit = this.commit.bind(this)
+        // 需随语言刷新的元素：{ el, phrase, keys?, attrs }，见 applyLabels()
+        this.labelled = []
 
         this.searchField = crel('input', {
             class: 'mv-search__input',
             name: 'search',
             form: '',
             'main-field': 'true',
-            placeholder: '查找',
-            'aria-label': '查找',
             oninput: this.commit,
             onchange: this.commit
         })
@@ -89,30 +91,31 @@ class MarkviewSearchPanel {
             class: 'mv-search__input',
             name: 'replace',
             form: '',
-            placeholder: '替换为',
-            'aria-label': '替换为',
             oninput: this.commit,
             onchange: this.commit
         })
         this.replaceField.value = this.query.replace
+        this.labelled.push(
+            { el: this.searchField, phrase: 'Find', placeholder: true },
+            { el: this.replaceField, phrase: 'Replace with', placeholder: true }
+        )
 
         this.countEl = crel('span', { class: 'mv-search__count', 'aria-hidden': 'true' })
 
         // 悬浮提示复用全局 v-tooltip 的气泡（directives/tooltip.js 的命令式 API），
         // 面板销毁时统一 detach，避免气泡驻留。
         this.tooltipTargets = []
-        const withTooltip = (el, tip) => {
-            attachTooltip(el, tip)
+        const withTooltip = (el, phrase, keys) => {
+            this.labelled.push({ el, phrase, keys, tooltip: true })
             this.tooltipTargets.push(el)
             return el
         }
 
-        const toggle = (name, label, tip, pressed) => {
+        const toggle = (name, label, phrase, pressed) => {
             const button = crel('button', {
                 class: 'mv-search__toggle',
                 type: 'button',
                 name,
-                'aria-label': tip,
                 'aria-pressed': String(Boolean(pressed))
             })
             button.textContent = label
@@ -120,40 +123,39 @@ class MarkviewSearchPanel {
                 button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'))
                 this.commit()
             }
-            return withTooltip(button, tip)
+            return withTooltip(button, phrase)
         }
-        this.caseToggle = toggle('case', 'Aa', '区分大小写', this.query.caseSensitive)
-        this.wordToggle = toggle('word', 'ab', '全字匹配', this.query.wholeWord)
-        this.reToggle = toggle('re', '.*', '正则表达式', this.query.regexp)
+        this.caseToggle = toggle('case', 'Aa', 'Match case', this.query.caseSensitive)
+        this.wordToggle = toggle('word', 'ab', 'Whole word', this.query.wholeWord)
+        this.reToggle = toggle('re', '.*', 'Regular expression', this.query.regexp)
 
-        const button = (name, tip, { icon, label, extraClass = '' } = {}, onclick) => {
+        const button = (name, { phrase, keys }, { icon, label, extraClass = '' } = {}, onclick) => {
             const el = crel('button', {
                 class: `mv-search__btn${icon ? ' mv-search__btn--icon' : ''}${extraClass ? ` ${extraClass}` : ''}`,
                 type: 'button',
-                name,
-                'aria-label': typeof tip === 'string' ? tip : tip.text
+                name
             })
             if (icon) el.innerHTML = iconSvg(icon)
             else el.textContent = label
             el.onclick = onclick
-            return withTooltip(el, tip)
+            return withTooltip(el, phrase, keys)
         }
-        this.prevButton = button('prev', { text: '上一个', keys: 'Shift+F3' }, { icon: ICONS.prev }, () =>
+        this.prevButton = button('prev', { phrase: 'Previous', keys: 'Shift+F3' }, { icon: ICONS.prev }, () =>
             findPrevious(view)
         )
-        this.nextButton = button('next', { text: '下一个', keys: 'F3' }, { icon: ICONS.next }, () => findNext(view))
-        this.replaceButton = button('replace', { text: '替换', keys: 'Enter' }, { icon: ICONS.replace }, () =>
+        this.nextButton = button('next', { phrase: 'Next', keys: 'F3' }, { icon: ICONS.next }, () => findNext(view))
+        this.replaceButton = button('replace', { phrase: 'Replace', keys: 'Enter' }, { icon: ICONS.replace }, () =>
             replaceNext(view)
         )
         this.replaceAllButton = button(
             'replaceAll',
-            { text: '全部替换', keys: `${MOD_KEY}+Alt+Enter` },
+            { phrase: 'Replace all', keys: `${MOD_KEY}+Alt+Enter` },
             { icon: ICONS.replaceAll },
             () => replaceAll(view)
         )
         const closeButton = button(
             'close',
-            { text: '关闭', keys: 'Esc' },
+            { phrase: 'Close', keys: 'Esc' },
             { icon: ICONS.close, extraClass: 'mv-search__close' },
             () => closeSearchPanel(view)
         )
@@ -173,7 +175,19 @@ class MarkviewSearchPanel {
             crel('div', { class: 'mv-search__actions' }, [this.replaceButton, this.replaceAllButton])
         ])
 
+        this.applyLabels(view.state)
         this.updateCount()
+    }
+
+    // 按当前 phrases 贴文案：输入框的 placeholder / aria-label，按钮的 aria-label 与悬浮提示。
+    applyLabels(state) {
+        for (const { el, phrase, keys, placeholder, tooltip } of this.labelled) {
+            const text = state.phrase(phrase)
+            el.setAttribute('aria-label', text)
+            if (placeholder) el.setAttribute('placeholder', text)
+            // attachTooltip 可重复调用：同一监听函数不会重复注册，仅更新提示内容。
+            if (tooltip) attachTooltip(el, keys ? { text, keys } : text)
+        }
     }
 
     pressed(button) {
@@ -223,8 +237,11 @@ class MarkviewSearchPanel {
                 }
             }
         }
+        // 界面语言切换（locale Compartment 重配 → phrases 变化）：重贴文案，计数区的「表达式无效」一并刷新。
+        const localeChanged = update.state.phrase('Find') !== update.startState.phrase('Find')
+        if (localeChanged) this.applyLabels(update.state)
         // 文档编辑、选区移动（F3 跳转）、查询变化都会改变「当前/总数」。
-        if (queryChanged || update.docChanged || update.selectionSet) this.updateCount()
+        if (localeChanged || queryChanged || update.docChanged || update.selectionSet) this.updateCount()
     }
 
     setQuery(query) {
@@ -244,7 +261,7 @@ class MarkviewSearchPanel {
         let total = 0
 
         if (query.search && !query.valid) {
-            text = '表达式无效'
+            text = this.view.state.phrase('Invalid expression')
             isEmpty = true
         } else if (query.search) {
             const state = this.view.state

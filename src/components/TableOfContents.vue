@@ -1,5 +1,5 @@
 <template>
-    <aside ref="tocRef" class="toc" :style="{ width }" aria-label="文档目录">
+    <aside ref="tocRef" class="toc" :style="{ width }" :aria-label="t('toc.aria')">
         <div v-if="items.length" class="toc__list">
             <button
                 v-for="item in view.visibleItems"
@@ -21,7 +21,7 @@
                     :class="{ 'is-collapsed': item.collapsed }"
                     role="button"
                     tabindex="-1"
-                    :aria-label="item.collapsed ? '展开小节' : '折叠小节'"
+                    :aria-label="item.collapsed ? t('toc.expandSection') : t('toc.collapseSection')"
                     :aria-expanded="!item.collapsed"
                     @click.stop="toggleCollapse(item.id)"
                 />
@@ -32,7 +32,7 @@
 
         <div v-else class="toc__empty" role="status">
             <span class="toc__empty-icon" :style="{ '--icon-url': `url(${tocEmptyIcon})` }" aria-hidden="true" />
-            <span class="toc__empty-label">暂无目录</span>
+            <span class="toc__empty-label">{{ t('toc.empty') }}</span>
         </div>
     </aside>
 </template>
@@ -41,6 +41,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import tocEmptyIcon from '../assets/toc-empty.svg'
 import { computeTocView } from '../core/toc/tocTree.js'
+import { t } from '../i18n/index.js'
 
 const props = defineProps({
     items: {

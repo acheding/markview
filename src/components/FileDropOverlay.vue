@@ -11,8 +11,8 @@
                     :style="{ '--icon-url': `url(${importFileIcon})` }"
                     aria-hidden="true"
                 />
-                <p class="file-drop-overlay__title">松开以导入</p>
-                <p class="file-drop-overlay__hint">支持 .md / .markdown / .txt 文本文件</p>
+                <p class="file-drop-overlay__title">{{ t('drop.title') }}</p>
+                <p class="file-drop-overlay__hint">{{ t('drop.hint') }}</p>
             </div>
         </div>
     </Transition>
@@ -20,6 +20,7 @@
 
 <script setup>
 import importFileIcon from '../assets/import-file.svg'
+import { t } from '../i18n/index.js'
 
 defineProps({
     visible: {

@@ -1,5 +1,6 @@
 import { watch } from 'vue'
 import { isImageFile, isImportableTextFile } from '../core/documents/importableFile.js'
+import { t } from '../i18n/index.js'
 
 // 文件导入会话：导入按钮 / 拖拽 / PWA 双击打开三条入口共用的读取、分类与结果提示。
 // 文本文件导入为新文档，图片插入当前文档，其余格式统一提示不支持；提示按场景合并为单条 toast。
@@ -29,17 +30,16 @@ export const createImportSession = ({ documents, toast, getEditor, disk }) => {
     const notifyImport = ({ imported, failed }) => {
         if (imported && failed) {
             // 部分成功：橙黄提醒而非红色报错。
-            toast.show(`已导入 ${imported} 个文件，${failed} 个失败`, { tone: 'warning', duration: 3000 })
+            toast.show(t('import.partial', { ok: imported, failed }), { tone: 'warning', duration: 3000 })
         } else if (failed) {
-            toast.show(`${failed} 个文件导入失败`, { tone: 'error', duration: 3000 })
+            toast.show(t('import.failedCount', { n: failed }), { tone: 'error', duration: 3000 })
         } else if (imported) {
-            toast.show(`已导入 ${imported} 个文件`, { tone: 'success' })
+            toast.show(t('import.imported', { n: imported }), { tone: 'success' })
         }
     }
 
     // 「格式不支持」提示：导入按钮与拖拽导入共用，保证文案一致。
-    const notifyUnsupported = () =>
-        toast.show('不支持的文件格式，仅支持 .md / .markdown / 文本文件', { tone: 'warning', duration: 3000 })
+    const notifyUnsupported = () => toast.show(t('import.unsupported'), { tone: 'warning', duration: 3000 })
 
     // 导入按钮 / 文件选择：过滤出可导入的文本文件，其余按「不支持」计入失败并提示。
     const importFiles = async (fileList) => {
@@ -136,7 +136,7 @@ export const createImportSession = ({ documents, toast, getEditor, disk }) => {
 
         const { imported } = await runImport(files)
         if (imported) {
-            toast.show(imported > 1 ? `已打开 ${imported} 个文件` : '已打开文件', { tone: 'success' })
+            toast.show(t('file.opened', { n: imported }), { tone: 'success' })
         }
     }
 

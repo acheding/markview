@@ -1,5 +1,6 @@
 import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { SAVE_STATUS } from '../core/documents/persistenceScheduler.js'
+import { locale, t } from '../i18n/index.js'
 
 const APP_NAME = 'MarkView'
 // 标签页失焦时，在正常标题前加一个颜文字作为「等你回来」的小提示。
@@ -13,7 +14,7 @@ export const useDocumentTitle = ({ activeFile, saveStatus }) => {
     let isAway = false
 
     const composeTitle = () => {
-        const name = activeFile.value?.name?.trim() || '未命名文档'
+        const name = activeFile.value?.name?.trim() || t('document.untitledTitle')
         const dirty = saveStatus.value === SAVE_STATUS.UNSAVED || saveStatus.value === SAVE_STATUS.SAVING
         return `${dirty ? DIRTY_MARK : ''}${name}`
     }
@@ -28,7 +29,7 @@ export const useDocumentTitle = ({ activeFile, saveStatus }) => {
         apply()
     }
 
-    watch([activeFile, saveStatus], apply, { immediate: true })
+    watch([activeFile, saveStatus, locale], apply, { immediate: true })
 
     onMounted(() => {
         document.addEventListener('visibilitychange', handleVisibility)

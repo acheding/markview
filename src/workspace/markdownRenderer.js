@@ -33,7 +33,7 @@ export const createMarkdownRenderer = ({
 
     const renderWithoutWorker = (request) => {
         loadRenderer()
-            .then(({ renderMarkdown }) => renderMarkdown(request.source))
+            .then(({ renderMarkdown }) => renderMarkdown(request.source, { locale: request.locale }))
             .then((result) => {
                 if (!disposed) apply(request.seq, result)
             })
@@ -52,9 +52,10 @@ export const createMarkdownRenderer = ({
         worker = null
     }
 
-    const render = (source) => {
+    // locale：渲染结果中界面文案（空文档提示、复制按钮等）的语言，缺省为默认语言。
+    const render = (source, locale) => {
         const currentSeq = (seq += 1)
-        latestRequest = { seq: currentSeq, source }
+        latestRequest = { seq: currentSeq, source, locale }
         if (worker) {
             worker.postMessage(latestRequest)
         } else {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-    DEFAULT_DOCUMENT_NAME,
+    defaultDocumentName,
     createInitialState,
     createUniqueName,
     deriveDocumentName,
@@ -15,7 +15,7 @@ describe('deriveDocumentName', () => {
 
     it('falls back to the first content line, then to the default', () => {
         expect(deriveDocumentName('- 列表项\n更多')).toBe('列表项.md')
-        expect(deriveDocumentName('   \n\n')).toBe(DEFAULT_DOCUMENT_NAME)
+        expect(deriveDocumentName('   \n\n')).toBe(defaultDocumentName())
     })
 })
 

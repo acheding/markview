@@ -13,7 +13,8 @@ import { isIndexedDbSupported, loadDocumentState, saveDocumentState } from '../c
 import { SAVE_STATUS, createPersistenceScheduler } from '../core/documents/persistenceScheduler.js'
 import { reconcileDocumentState } from '../core/documents/reconcile.js'
 import { countImages, countWords, stripImageData } from '../core/text.js'
-import { PRESET_DOCUMENTS } from '../constants/presets.js'
+import { getPresetDocuments } from '../constants/presets.js'
+import { t } from '../i18n/index.js'
 
 const NAME_DEBOUNCE_MS = 300
 
@@ -23,12 +24,12 @@ const TAB_ID =
     (typeof crypto !== 'undefined' && crypto.randomUUID && crypto.randomUUID()) ||
     `${Date.now()}-${Math.random().toString(36).slice(2)}`
 
-const SAVE_STATUS_LABEL = {
-    [SAVE_STATUS.SAVED]: '已自动保存',
-    [SAVE_STATUS.UNSAVED]: '未保存',
-    [SAVE_STATUS.SAVING]: '保存中',
-    [SAVE_STATUS.FAILED]: '保存失败',
-    [SAVE_STATUS.MEMORY_ONLY]: '仅内存保存'
+const SAVE_STATUS_KEY = {
+    [SAVE_STATUS.SAVED]: 'saveStatus.saved',
+    [SAVE_STATUS.UNSAVED]: 'saveStatus.unsaved',
+    [SAVE_STATUS.SAVING]: 'saveStatus.saving',
+    [SAVE_STATUS.FAILED]: 'saveStatus.failed',
+    [SAVE_STATUS.MEMORY_ONLY]: 'saveStatus.memoryOnly'
 }
 
 // 文档响应式会话：多文档 CRUD、活动文档、自动派生文件名、持久化编排。
@@ -50,7 +51,9 @@ export const createDocumentSession = ({ onExternalUpdate, isNameLocked } = {}) =
     const activeFileId = computed(() => state.value.activeId)
     const activeFile = computed(() => files.value.find((file) => file.id === activeFileId.value) || files.value[0])
     const content = computed(() => activeFile.value?.content || '')
-    const saveStatusLabel = computed(() => SAVE_STATUS_LABEL[saveStatus.value] || saveStatus.value)
+    const saveStatusLabel = computed(() =>
+        SAVE_STATUS_KEY[saveStatus.value] ? t(SAVE_STATUS_KEY[saveStatus.value]) : saveStatus.value
+    )
     const stats = computed(() => {
         // 行数按原文算（base64 是单行，剔除不影响行数）；字数 / 字符基于剔除图片数据后的可读文本。
         const readable = stripImageData(content.value)
@@ -85,7 +88,7 @@ export const createDocumentSession = ({ onExternalUpdate, isNameLocked } = {}) =
         try {
             const incoming = await loadDocumentState()
             if (!incoming) return // DB 被清空：保留本页内存，不覆盖
-            const normalized = normalizeState(incoming, PRESET_DOCUMENTS)
+            const normalized = normalizeState(incoming, getPresetDocuments())
             const {
                 state: nextState,
                 activeContent,
@@ -298,6 +301,32 @@ export const createDocumentSession = ({ onExternalUpdate, isNameLocked } = {}) =
 
     const clearContent = () => setContent('')
 
+    // 切换界面语言时，把「未被改动过」的预置文档换成新语言版本（如中文 README → 英文 README）。
+    // 只认内容与旧语言预置逐字一致的同名文档：用户动过一个字就视为自己的文档，绝不覆盖。
+    // 返回被替换的文档 id 与新内容，编辑器视图由调用方刷新（与 replaceContent 同约定）。
+    const relocalizePresets = (fromLocale, toLocale) => {
+        const previous = getPresetDocuments(fromLocale)
+        const next = getPresetDocuments(toLocale)
+        const replaced = []
+
+        previous.forEach((preset, index) => {
+            const target = next[index]
+            if (!target || target.name !== preset.name) return
+            const oldContent = normalizeLineEndings(preset.content)
+            const newContent = normalizeLineEndings(target.content)
+            if (oldContent === newContent) return
+
+            files.value
+                .filter((file) => file.name === preset.name && file.content === oldContent)
+                .forEach((file) => {
+                    replaceContent(file.id, newContent)
+                    replaced.push({ id: file.id, content: newContent })
+                })
+        })
+
+        return replaced
+    }
+
     // —— 生命周期 ——
     const hydrate = async () => {
         let nextState
@@ -307,20 +336,20 @@ export const createDocumentSession = ({ onExternalUpdate, isNameLocked } = {}) =
             try {
                 const savedState = await loadDocumentState()
                 if (savedState) {
-                    nextState = normalizeState(savedState, PRESET_DOCUMENTS)
+                    nextState = normalizeState(savedState, getPresetDocuments())
                 } else {
-                    nextState = createInitialState(PRESET_DOCUMENTS)
+                    nextState = createInitialState(getPresetDocuments())
                     needsInitialWrite = true
                 }
             } catch (error) {
                 console.warn('IndexedDB 加载失败，改用内存数据:', error)
-                nextState = createInitialState(PRESET_DOCUMENTS)
+                nextState = createInitialState(getPresetDocuments())
                 canPersist = false
                 scheduler.setCanPersist(false)
                 saveStatus.value = SAVE_STATUS.MEMORY_ONLY
             }
         } else {
-            nextState = createInitialState(PRESET_DOCUMENTS)
+            nextState = createInitialState(getPresetDocuments())
             saveStatus.value = SAVE_STATUS.MEMORY_ONLY
         }
 
@@ -367,6 +396,7 @@ export const createDocumentSession = ({ onExternalUpdate, isNameLocked } = {}) =
         importFile,
         setDocumentName,
         replaceContent,
+        relocalizePresets,
         remove,
         removeMany,
         move,

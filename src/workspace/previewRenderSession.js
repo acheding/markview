@@ -77,8 +77,8 @@ export const createPreviewRenderSession = ({
 
     const renderer = createRenderer(handleRawResult)
 
-    const render = (source) => {
-        latestRequested = renderer.render(source)
+    const render = (source, locale) => {
+        latestRequested = renderer.render(source, locale)
         const sequence = latestRequested
         renderer.whenApplied(sequence).then((ready) => {
             if (!ready) {

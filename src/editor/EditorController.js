@@ -5,7 +5,7 @@ import { EditorView } from '@codemirror/view'
 import { buildCodeBlockInsertion } from '../core/markdown/codeBlock.js'
 import { findTaskMarker } from '../core/markdown/taskMarker.js'
 import { findTextMatch } from '../core/search/match.js'
-import { createEditorExtensions } from './extensions/setup.js'
+import { createEditorExtensions, createLocaleExtension } from './extensions/setup.js'
 import { editorTheme } from './extensions/theme.js'
 import { setSearchHighlight } from './extensions/searchHighlight.js'
 import { compressImagesToMarkdown } from './extensions/imagePaste.js'
@@ -36,14 +36,18 @@ export const createEditorController = ({
     onImageNotify,
     completion
 }) => {
-    const { extensions, themeCompartment } = createEditorExtensions({
+    const { extensions, themeCompartment, localeCompartment } = createEditorExtensions({
         onDocChanged,
         onUserIntent,
         onImageNotify,
         completion
     })
 
-    const buildState = (text) => EditorState.create({ doc: text, extensions })
+    // 新建文档状态时带上当前语言（扩展数组里的 locale 片段是创建编辑器时的语言）。
+    const buildState = (text) =>
+        EditorState.create({ doc: text, extensions }).update({
+            effects: localeCompartment.reconfigure(createLocaleExtension())
+        }).state
 
     const view = new EditorView({ state: buildState(doc), parent })
 
@@ -252,6 +256,15 @@ export const createEditorController = ({
         refresh: () => view.requestMeasure(),
 
         focus: ({ preventScroll = false } = {}) => view.contentDOM.focus({ preventScroll }),
+
+        // 切换界面语言：重配当前视图与所有暂存文档状态的 locale 片段（纯 effect 事务，不进 undo 历史）。
+        setLocale() {
+            const effects = localeCompartment.reconfigure(createLocaleExtension())
+            view.dispatch({ effects })
+            for (const [id, state] of states) {
+                if (id !== currentDocId) states.set(id, state.update({ effects }).state)
+            }
+        },
 
         // 预留暗色主题热切换：controller.setTheme(darkTheme)
         setTheme: (themeExtension = editorTheme) => {

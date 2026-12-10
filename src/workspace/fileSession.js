@@ -19,6 +19,7 @@ import {
     loadFileHandles,
     saveFileHandle
 } from '../core/documents/documentStore.js'
+import { t } from '../i18n/index.js'
 
 // 活动文档相对其关联本地文件的状态（无关联时为 null，UI 走 IndexedDB 自动保存状态）。
 export const FILE_LINK_STATUS = {
@@ -27,14 +28,6 @@ export const FILE_LINK_STATUS = {
     WRITING: 'writing', // 正在写入磁盘
     PERMISSION: 'permission', // 跨会话恢复的句柄待重新授权
     MISSING: 'missing' // 磁盘文件已被移动/删除
-}
-
-const STATUS_LABEL = {
-    [FILE_LINK_STATUS.SYNCED]: '已写回文件',
-    [FILE_LINK_STATUS.DIRTY]: '未写回文件',
-    [FILE_LINK_STATUS.WRITING]: '正在写入文件',
-    [FILE_LINK_STATUS.PERMISSION]: '重新授权文件访问',
-    [FILE_LINK_STATUS.MISSING]: '本地文件已丢失'
 }
 
 // 磁盘文件会话：把文档与 FileSystemFileHandle 关联起来，实现「打开本地文件 → 编辑 → Ctrl+S 写回」。
@@ -109,7 +102,7 @@ export const createFileSession = ({ documents, toast, confirm, getEditor }) => {
             ? FILE_LINK_STATUS.SYNCED
             : FILE_LINK_STATUS.DIRTY
     })
-    const activeStatusLabel = computed(() => STATUS_LABEL[activeStatus.value] || '')
+    const activeStatusLabel = computed(() => (activeStatus.value ? t(`file.status.${activeStatus.value}`) : ''))
 
     // —— 关联建立 / 清理 ——
     const establishLink = (docId, handle, meta = {}) => {
@@ -159,10 +152,10 @@ export const createFileSession = ({ documents, toast, confirm, getEditor }) => {
         if (!shouldPrompt) return 'failed'
 
         const choice = await confirm.ask({
-            title: '本地文件已丢失',
-            message: `无法访问「${link.name}」。文件可能已被移动、重命名或删除，当前编辑仍保存在 MarkView 中，可另存到新的位置。`,
-            confirmLabel: '另存为本地文件',
-            cancelLabel: '仅保留在 MarkView'
+            title: t('file.missingTitle'),
+            message: t('file.missingMessage', { name: link.name }),
+            confirmLabel: t('file.missingSaveAs'),
+            cancelLabel: t('file.missingKeep')
         })
         if (choice === true) {
             if (documents.activeFileId.value !== docId) return 'failed'
@@ -174,7 +167,7 @@ export const createFileSession = ({ documents, toast, confirm, getEditor }) => {
         // 工作副本本就由 documentSession 自动保存；此处先显式落盘，再清除失效句柄。
         await documents.flush()
         await detachLink(docId)
-        toast.show(`已取消与「${link.name}」的关联，文档将继续保存在 MarkView 中`, {
+        toast.show(t('file.detached', { name: link.name }), {
             tone: 'success',
             duration: 3200
         })
@@ -225,16 +218,16 @@ export const createFileSession = ({ documents, toast, confirm, getEditor }) => {
             if (localClean) {
                 // 本地自上次同步后没动过：安全地跟进磁盘版本。
                 reloadFromDisk(docId, content, { name, lastModified })
-                toast.show('已加载文件的最新内容', { tone: 'success' })
+                toast.show(t('file.reloaded'), { tone: 'success' })
                 return
             }
 
             // 双方都有变化（或基线未知且内容不一致）：让用户决策，绝不静默丢弃任何一方。
             const loadDisk = await confirm.ask({
-                title: '文件已被外部修改',
-                message: `「${name}」本地文件的内容与当前文档不一致。加载文件版本将丢弃当前未写回的编辑；保留当前内容则可稍后用 Ctrl+S 写回覆盖。`,
-                confirmLabel: '加载文件版本',
-                cancelLabel: '保留当前内容',
+                title: t('file.conflictTitle'),
+                message: t('file.conflictMessage', { name }),
+                confirmLabel: t('file.conflictLoad'),
+                cancelLabel: t('file.conflictKeep'),
                 tone: 'danger'
             })
             if (loadDisk) {
@@ -269,7 +262,7 @@ export const createFileSession = ({ documents, toast, confirm, getEditor }) => {
             const permission = await requestFilePermission(handle).catch(() => 'denied')
             updateLink(docId, { permission })
             if (permission !== 'granted') {
-                toast.show('未获得文件写入权限，可用「另存为本地文件」保存', { tone: 'warning', duration: 3000 })
+                toast.show(t('file.noWritePermission'), { tone: 'warning', duration: 3000 })
                 return 'denied'
             }
         }
@@ -282,10 +275,10 @@ export const createFileSession = ({ documents, toast, confirm, getEditor }) => {
                 const doc = getDocById(docId)
                 if (normalizeLineEndings(diskContent) !== doc?.content) {
                     const overwrite = await confirm.ask({
-                        title: '本地文件已更新',
-                        message: `「${link.name}」已被其他程序修改，写回将覆盖这些修改。`,
-                        confirmLabel: '仍然写回',
-                        cancelLabel: '取消',
+                        title: t('file.overwriteTitle'),
+                        message: t('file.overwriteMessage', { name: link.name }),
+                        confirmLabel: t('file.overwriteConfirm'),
+                        cancelLabel: t('confirm.cancel'),
                         tone: 'danger'
                     })
                     if (!overwrite) return 'canceled'
@@ -311,7 +304,7 @@ export const createFileSession = ({ documents, toast, confirm, getEditor }) => {
                 missing: false,
                 missingPrompted: false
             })
-            toast.show(`已写回 ${link.name}`, { tone: 'success' })
+            toast.show(t('file.written', { name: link.name }), { tone: 'success' })
             return 'saved'
         } catch (error) {
             const patch = { writing: false }
@@ -321,7 +314,7 @@ export const createFileSession = ({ documents, toast, confirm, getEditor }) => {
             if (error?.name === 'NotFoundError') {
                 return handleMissingFile(docId, { forcePrompt: true })
             }
-            toast.show('写回文件失败，请重试或使用「另存为本地文件」', { tone: 'error', duration: 3600 })
+            toast.show(t('file.writeFailed'), { tone: 'error', duration: 3600 })
             return 'failed'
         }
     }
@@ -338,7 +331,7 @@ export const createFileSession = ({ documents, toast, confirm, getEditor }) => {
             handle = await pickSaveFile(getExportFileName(doc.name))
         } catch (error) {
             console.warn('另存为失败:', error)
-            toast.show('另存为失败，请重试', { tone: 'error', duration: 3000 })
+            toast.show(t('file.saveAsFailed'), { tone: 'error', duration: 3000 })
             return 'failed'
         }
         if (!handle) return 'canceled'
@@ -351,11 +344,11 @@ export const createFileSession = ({ documents, toast, confirm, getEditor }) => {
                 lastModified
             })
             documents.setDocumentName(doc.id, handle.name)
-            toast.show(`已保存到 ${handle.name}`, { tone: 'success' })
+            toast.show(t('file.savedTo', { name: handle.name }), { tone: 'success' })
             return 'saved'
         } catch (error) {
             console.warn('另存为写入失败:', error)
-            toast.show('写入文件失败，请重试', { tone: 'error', duration: 3000 })
+            toast.show(t('file.writeFileFailed'), { tone: 'error', duration: 3000 })
             return 'failed'
         }
     }
@@ -409,13 +402,13 @@ export const createFileSession = ({ documents, toast, confirm, getEditor }) => {
 
         const succeeded = opened + switched
         if (succeeded && failed) {
-            toast.show(`已打开 ${succeeded} 个文件，${failed} 个失败`, { tone: 'warning', duration: 3000 })
+            toast.show(t('file.openedPartial', { ok: succeeded, failed }), { tone: 'warning', duration: 3000 })
         } else if (failed) {
-            toast.show(`${failed} 个文件打开失败`, { tone: 'error', duration: 3000 })
+            toast.show(t('file.openFailedCount', { n: failed }), { tone: 'error', duration: 3000 })
         } else if (switched && !opened) {
-            toast.show('文件已打开，已切换到对应文档', { tone: 'success' })
+            toast.show(t('file.switchedToOpen'), { tone: 'success' })
         } else if (succeeded) {
-            toast.show(succeeded > 1 ? `已打开 ${succeeded} 个文件` : '已打开文件', { tone: 'success' })
+            toast.show(t('file.opened', { n: succeeded }), { tone: 'success' })
         }
     }
 
@@ -426,7 +419,7 @@ export const createFileSession = ({ documents, toast, confirm, getEditor }) => {
             if (picked.length) await openViaHandles(picked)
         } catch (error) {
             console.warn('打开文件选择器失败:', error)
-            toast.show('打开文件失败，请重试', { tone: 'error', duration: 3000 })
+            toast.show(t('file.openFailed'), { tone: 'error', duration: 3000 })
         }
     }
 
@@ -438,10 +431,10 @@ export const createFileSession = ({ documents, toast, confirm, getEditor }) => {
         const permission = await requestFilePermission(handle).catch(() => 'denied')
         updateLink(docId, { permission })
         if (permission === 'granted') {
-            toast.show('已恢复文件访问', { tone: 'success' })
+            toast.show(t('file.permissionRestored'), { tone: 'success' })
             checkActiveExternal()
         } else {
-            toast.show('未获得文件访问权限', { tone: 'warning', duration: 3000 })
+            toast.show(t('file.permissionDenied'), { tone: 'warning', duration: 3000 })
         }
     }
 

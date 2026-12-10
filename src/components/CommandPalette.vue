@@ -1,14 +1,14 @@
 <template>
     <Transition name="cmd">
         <div v-if="isOpen" class="cmd-mask" @pointerdown.self="close">
-            <div class="cmd-panel" role="dialog" aria-modal="true" aria-label="命令面板">
+            <div class="cmd-panel" role="dialog" aria-modal="true" :aria-label="t('palette.aria')">
                 <input
                     ref="inputRef"
                     v-model="query"
                     class="cmd-input"
                     type="text"
-                    placeholder="输入命令或文档名…（新建 / 导入 / 导出 / 分享 / 切换文档）"
-                    aria-label="命令面板"
+                    :placeholder="t('palette.placeholder')"
+                    :aria-label="t('palette.aria')"
                     aria-controls="cmd-list"
                     @keydown="onKeydown"
                 />
@@ -30,7 +30,7 @@
                         <span v-if="cmd.keys" class="cmd-item__keys">{{ cmd.keys }}</span>
                     </button>
 
-                    <div v-if="!filtered.length" class="cmd-empty">没有匹配的命令</div>
+                    <div v-if="!filtered.length" class="cmd-empty">{{ t('palette.empty') }}</div>
                 </div>
             </div>
         </div>
@@ -41,6 +41,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { matchesShortcut, shortcutLabel } from '../composables/shortcuts.js'
 import { useCommandUsage } from '../composables/useCommandUsage.js'
+import { t } from '../i18n/index.js'
 import { useWorkspace } from '../workspace/workspaceKey.js'
 
 const { documents, commands: registry } = useWorkspace()
@@ -60,7 +61,7 @@ const commands = computed(() => {
         .map((cmd) => ({
             id: cmd.id,
             title: cmd.title(),
-            hint: cmd.hint,
+            hint: typeof cmd.hint === 'function' ? cmd.hint() : cmd.hint,
             keys: shortcutLabel(cmd.id),
             run: cmd.run
         }))
@@ -70,8 +71,8 @@ const commands = computed(() => {
         .filter((file) => file.id !== documents.activeFileId.value)
         .map((file) => ({
             id: `doc-${file.id}`,
-            title: `切换到 ${file.name}`,
-            hint: '文档',
+            title: t('palette.switchTo', { name: file.name }),
+            hint: t('palette.docHint'),
             run: () => documents.select(file.id)
         }))
 

@@ -27,11 +27,12 @@
 
 <script setup>
 import { computed } from 'vue'
+import { t } from '../i18n/index.js'
 import { useWorkspace } from '../workspace/workspaceKey.js'
 
 const { layout } = useWorkspace()
 
-const label = computed(() => (layout.isTocCollapsed.value ? '展开目录' : '收起目录'))
+const label = computed(() => (layout.isTocCollapsed.value ? t('toc.expand') : t('toc.collapse')))
 </script>
 
 <style scoped>

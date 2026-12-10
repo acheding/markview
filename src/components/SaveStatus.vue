@@ -45,6 +45,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { SAVE_STATUS } from '../core/documents/persistenceScheduler.js'
 import { shortcutLabel } from '../composables/shortcuts.js'
+import { t } from '../i18n/index.js'
 import { FILE_LINK_STATUS } from '../workspace/fileSession.js'
 import { useWorkspace } from '../workspace/workspaceKey.js'
 
@@ -66,7 +67,7 @@ const view = computed(() => {
         }
         if (fileStatus === FILE_LINK_STATUS.WRITING) return { kind: 'busy', label }
         if (fileStatus === FILE_LINK_STATUS.DIRTY)
-            return { kind: 'dirty', label: `${label}，${shortcutLabel('save')} 写回` }
+            return { kind: 'dirty', label: t('saveStatus.dirtyHint', { label, shortcut: shortcutLabel('save') }) }
         return { kind: 'saved', label }
     }
 

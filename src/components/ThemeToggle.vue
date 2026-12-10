@@ -2,8 +2,8 @@
     <button
         class="theme-toggle"
         type="button"
-        v-tooltip="{ text: theme === 'dark' ? '切换到浅色' : '切换到暗色', keys: shortcutLabel('theme') }"
-        :aria-label="theme === 'dark' ? '切换到浅色模式' : '切换到暗色模式'"
+        v-tooltip="{ text: theme === 'dark' ? t('theme.toLight') : t('theme.toDark'), keys: shortcutLabel('theme') }"
+        :aria-label="theme === 'dark' ? t('theme.toLightAria') : t('theme.toDarkAria')"
         @click="toggleTheme"
     >
         <!-- 暗色态显示太阳（点击回到浅色），浅色态显示月亮；切换时两图标同向旋转交叉交接 -->
@@ -46,6 +46,7 @@
 <script setup>
 import { shortcutLabel } from '../composables/shortcuts.js'
 import { useTheme } from '../composables/useTheme.js'
+import { t } from '../i18n/index.js'
 
 const { theme, toggleTheme } = useTheme()
 </script>

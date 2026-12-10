@@ -1,4 +1,5 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string'
+import { t } from '../../i18n/index.js'
 
 // URL 分享：把文档压缩进 hash，链接自包含、无需后端。编解码为纯函数（URL 拼接在调用方完成）。
 const SHARE_PREFIX = 'share='
@@ -25,7 +26,7 @@ export const decodeShareHash = (hash = '') => {
         if (!json) return null
         const data = JSON.parse(json)
         const result = {
-            name: typeof data.n === 'string' && data.n ? data.n : '分享文档.md',
+            name: typeof data.n === 'string' && data.n ? data.n : t('document.sharedName'),
             content: typeof data.c === 'string' ? data.c : ''
         }
         if (typeof data.a === 'string' && data.a) result.anchor = data.a
