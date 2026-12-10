@@ -66,12 +66,14 @@ export const createCommands = ({
         title: () => (layout.isEditorCollapsed.value ? t('commands.expandEditor') : t('commands.collapseEditor')),
         run: () => actions.setEditorCollapsed(!layout.isEditorCollapsed.value)
     },
-    // 窄屏（≤900px）目录本就不展示，收起/展开无意义，不进面板。
+    // 窄屏（≤900px）目录本就不展示，收起/展开无意义：不进面板，快捷键也不生效（免得暗中改掉持久化的收起状态）。
     {
         id: 'toggle-toc',
         title: () => (layout.isTocCollapsed.value ? t('commands.expandToc') : t('commands.collapseToc')),
         inPalette: () => layout.isTocVisible.value,
-        run: () => layout.setTocCollapsed(!layout.isTocCollapsed.value)
+        run: () => {
+            if (layout.isTocVisible.value) layout.setTocCollapsed(!layout.isTocCollapsed.value)
+        }
     },
     // 不透传调用处的事件对象：share 的入参是锚点，只接受显式字符串。
     { id: 'share', title: () => t('commands.share'), run: () => share() },

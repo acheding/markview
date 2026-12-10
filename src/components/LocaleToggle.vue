@@ -3,7 +3,7 @@
     <button
         class="locale-toggle"
         type="button"
-        v-tooltip="t('locale.toggleTooltip')"
+        v-tooltip="{ text: t('locale.toggleTooltip'), keys: shortcutLabel('locale') }"
         :aria-label="t('locale.toggleAria')"
         :lang="locale === 'zh' ? 'en' : 'zh-CN'"
         @click="toggleLocale"
@@ -15,6 +15,7 @@
 </template>
 
 <script setup>
+import { shortcutLabel } from '../composables/shortcuts.js'
 import { useI18n } from '../i18n/index.js'
 
 const { locale, t, toggleLocale } = useI18n()
