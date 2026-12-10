@@ -1,4 +1,4 @@
-import { findAllTextMatches, normalizeQuery } from './match.js'
+import { findAllTextMatches, mergeMatchRanges, normalizeQuery } from './match.js'
 
 // 摘要按 2 行截断（-webkit-line-clamp: 2）显示，命中词必须落在可视的前 2 行内。
 // 前置上下文保持较小，使命中词稳定出现在第 1 行——窄搜索框（如 400px）也不会把高亮挤出可视区。
@@ -40,8 +40,9 @@ export const buildSnippet = (line, rawTerm, occurrence = 0) => {
 }
 
 // 把摘要按命中词切成 match / 非 match 片段，供 <mark> 渲染。
+// 高亮的是所有命中（含相互重叠的）的并集：连续重复字不会因不重叠计数而漏标尾部。
 export const splitMatchParts = (text, rawTerm) => {
-    const matches = findAllTextMatches(text, rawTerm)
+    const matches = mergeMatchRanges(findAllTextMatches(text, rawTerm, { overlap: true }))
     if (!matches.length) return [{ text, match: false }]
 
     const parts = []
