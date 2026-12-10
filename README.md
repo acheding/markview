@@ -1,6 +1,21 @@
-# README
+# MarkView
 
 **简体中文** | [English](https://github.com/acheding/markview/blob/master/README.en.md)
+
+<!-- github-only:start -->
+
+[![CI](https://github.com/acheding/markview/actions/workflows/ci.yml/badge.svg)](https://github.com/acheding/markview/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/acheding/markview)](LICENSE)
+[![Live demo](https://img.shields.io/badge/demo-markview.art-4c8bf5)](https://markview.art)
+
+**在线体验：[markview.art](https://markview.art)**——打开即用，无需安装、无需注册。
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark.zh.png" />
+    <img src="docs/screenshots/light.zh.png" alt="MarkView 界面截图：左侧编辑，右侧实时预览" />
+</picture>
+
+<!-- github-only:end -->
 
 一个完全在浏览器里运行的 Markdown 实时预览工具：左侧编辑，右侧即时渲染。所有文档都保存在你自己的浏览器中——无需注册、无需联网、没有服务器。支持暗色 / 浅色主题、命令面板、链接分享，还可以安装到桌面离线使用。
 
