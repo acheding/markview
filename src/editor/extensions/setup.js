@@ -13,6 +13,7 @@ import {
     placeholder
 } from '@codemirror/view'
 import { minimalSetup } from 'codemirror'
+import { t } from '../../i18n/index.js'
 import { markdownCodeLanguages } from './codeLanguages.js'
 import { editorTheme } from './theme.js'
 import { createImagePaste } from './imagePaste.js'
@@ -24,22 +25,19 @@ import { markviewSearchPanel } from './searchPanel.js'
 import { vitePressSyntaxHighlighting } from './syntaxTheme.js'
 import { userIntentExtension } from './userIntent.js'
 
-const PLACEHOLDER_TEXT = '在此输入 Markdown 内容...'
-
-// @codemirror/search 无障碍播报与「跳转到行」对话框的文案汉化（键为库内英文原文）。
-// 查找替换面板本身是自定义 DOM（searchPanel.js），界面文案直接写在那里，不走 phrases。
-const SEARCH_PHRASES = {
-    'current match': '当前匹配',
-    'on line': '所在行',
-    'replaced $ matches': '已替换 $ 处匹配',
-    'replaced match on line $': '已替换第 $ 行的匹配',
-    'Go to line': '跳转到行',
-    go: '跳转'
-}
+// 随界面语言变化的编辑器文案：占位符、无障碍标签，以及 CodeMirror phrases
+// （@codemirror/search 播报、「跳转到行」对话框和自定义查找面板 searchPanel.js 均经 state.phrase 取词，
+// 键为英文原文，英文界面 phrases 为空即回退原文）。放进 Compartment，切换语言时整体 reconfigure。
+export const createLocaleExtension = () => [
+    EditorState.phrases.of(t('editor.phrases')),
+    placeholder(t('editor.placeholder')),
+    EditorView.contentAttributes.of({ 'aria-label': t('editor.aria') })
+]
 
 // 组装编辑器全部扩展。主题放进 Compartment，为将来的暗色主题热切换预留 reconfigure 能力。
 export const createEditorExtensions = ({ onDocChanged, onUserIntent, onImageNotify, completion }) => {
     const themeCompartment = new Compartment()
+    const localeCompartment = new Compartment()
     const markdownCompletionSource = createMarkdownCompletionSource(completion)
     const markdownSupport = markdown({ codeLanguages: markdownCodeLanguages })
 
@@ -65,21 +63,17 @@ export const createEditorExtensions = ({ onDocChanged, onUserIntent, onImageNoti
         // 该键退化为无用且与浏览器加书签冲突。保留 F3 / Mod-G 上下个等。
         search({ createPanel: markviewSearchPanel }),
         keymap.of(searchKeymap.filter((binding) => !['Mod-f', 'Mod-d'].includes(binding.key))),
-        EditorState.phrases.of(SEARCH_PHRASES),
         vitePressSyntaxHighlighting,
         EditorView.lineWrapping,
-        placeholder(PLACEHOLDER_TEXT),
         searchHighlightField,
         createImagePaste({ onNotify: onImageNotify }),
         imageDataUrlFold,
         imageDataUrlFoldTheme,
         themeCompartment.of(editorTheme),
-        EditorView.contentAttributes.of({
-            'aria-label': 'Markdown 编辑器',
-            spellcheck: 'false'
-        }),
+        localeCompartment.of(createLocaleExtension()),
+        EditorView.contentAttributes.of({ spellcheck: 'false' }),
         userIntentExtension({ onDocChanged, onUserIntent })
     ]
 
-    return { extensions, themeCompartment }
+    return { extensions, themeCompartment, localeCompartment }
 }

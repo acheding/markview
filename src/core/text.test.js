@@ -3,6 +3,7 @@ import {
     clamp,
     countImages,
     countWords,
+    decodeHtmlEntities,
     escapeHtml,
     estimateReadingMinutes,
     stripHtml,
@@ -24,6 +25,7 @@ describe('text utilities', () => {
 
     it('strips simple html and counts mixed Chinese and English words', () => {
         expect(stripHtml('<strong>MarkView</strong> 文档')).toBe('MarkView 文档')
+        expect(decodeHtmlEntities('A &amp; B &lt;x&gt; &#39;q&#x27; &unknown;')).toBe("A & B <x> 'q' &unknown;")
         expect(countWords("MarkView 支持 Markdown previewer's flow")).toBe(6)
     })
 

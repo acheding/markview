@@ -5,7 +5,7 @@
             type="button"
             :aria-expanded="isOpen"
             aria-haspopup="listbox"
-            v-tooltip="{ text: '切换文档', align: 'start' }"
+            v-tooltip="{ text: t('fileSwitcher.switch'), align: 'start' }"
             @click="isOpen = !isOpen"
         >
             <span
@@ -14,7 +14,7 @@
                 :style="{ '--icon-url': `url(${fileLinkIcon})` }"
                 aria-hidden="true"
             />
-            <span class="file-switcher__name">{{ activeFile?.name || '未命名.md' }}</span>
+            <span class="file-switcher__name">{{ activeFile?.name || t('fileSwitcher.untitled') }}</span>
             <span class="file-switcher__chevron" aria-hidden="true" />
         </button>
 
@@ -58,8 +58,8 @@
                             <span
                                 v-if="disk.isLinked(file.id)"
                                 class="file-switcher__link-badge"
-                                title="已关联本地文件"
-                                aria-label="已关联本地文件"
+                                :title="t('fileSwitcher.linked')"
+                                :aria-label="t('fileSwitcher.linked')"
                                 :style="{ '--icon-url': `url(${fileLinkIcon})` }"
                             />
                             <span class="file-switcher__select-name">{{ file.name }}</span>
@@ -69,8 +69,8 @@
                             v-if="!selecting"
                             class="file-switcher__delete"
                             type="button"
-                            v-tooltip="'删除文档'"
-                            aria-label="删除文档"
+                            v-tooltip="t('fileSwitcher.delete')"
+                            :aria-label="t('fileSwitcher.delete')"
                             @click.stop="deleteFile(file)"
                         >
                             <span
@@ -87,25 +87,29 @@
             <div v-if="files.length > 1 || selecting" class="file-switcher__footer">
                 <template v-if="selecting">
                     <button class="file-switcher__footer-btn" type="button" @click="toggleSelectAll">
-                        {{ allSelected ? '取消全选' : '全选' }}
+                        {{ allSelected ? t('fileSwitcher.deselectAll') : t('fileSwitcher.selectAll') }}
                     </button>
                     <span class="file-switcher__footer-spacer" />
-                    <button class="file-switcher__footer-btn" type="button" @click="exitSelecting">取消</button>
+                    <button class="file-switcher__footer-btn" type="button" @click="exitSelecting">
+                        {{ t('fileSwitcher.cancel') }}
+                    </button>
                     <button
                         class="file-switcher__footer-btn file-switcher__footer-btn--danger"
                         type="button"
                         :disabled="!selectedFiles.length"
                         @click="deleteSelected"
                     >
-                        删除{{ selectedFiles.length ? ` ${selectedFiles.length} 篇` : '' }}
+                        {{ t('fileSwitcher.deleteSelected', { n: selectedFiles.length }) }}
                     </button>
                 </template>
                 <template v-else>
-                    <span class="file-switcher__hint" title="也可聚焦文档后按 Alt + ↑ / ↓ 调整顺序">
-                        <span class="file-switcher__hint-fine">拖动可调整顺序</span>
-                        <span class="file-switcher__hint-coarse">长按拖动可调整顺序</span>
+                    <span class="file-switcher__hint" :title="t('fileSwitcher.reorderKeyboardHint')">
+                        <span class="file-switcher__hint-fine">{{ t('fileSwitcher.dragHint') }}</span>
+                        <span class="file-switcher__hint-coarse">{{ t('fileSwitcher.longPressHint') }}</span>
                     </span>
-                    <button class="file-switcher__footer-btn" type="button" @click="enterSelecting">批量删除</button>
+                    <button class="file-switcher__footer-btn" type="button" @click="enterSelecting">
+                        {{ t('fileSwitcher.batchDelete') }}
+                    </button>
                 </template>
             </div>
         </div>
@@ -117,6 +121,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import deleteFileIcon from '../assets/delete-file.svg'
 import fileLinkIcon from '../assets/file-link.svg'
 import { dropIndexFor, moveId } from '../core/documents/listOrder.js'
+import { t } from '../i18n/index.js'
 import { useWorkspace } from '../workspace/workspaceKey.js'
 
 const { documents, disk, confirm, toast } = useWorkspace()
@@ -171,11 +176,11 @@ const handleRowClick = (id) => {
 const deleteFile = async (file) => {
     const isLinked = disk.isLinked(file.id)
     const ok = await confirm.ask({
-        title: isLinked ? '移除文档' : '删除文档',
+        title: isLinked ? t('fileSwitcher.remove') : t('fileSwitcher.delete'),
         message: isLinked
-            ? `确定要移除「${file.name}」吗？只会移除 MarkView 中的文档，本地文件不会被删除；尚未写回的编辑将会丢失。`
-            : `确定要删除「${file.name}」吗？删除后无法恢复。`,
-        confirmLabel: isLinked ? '移除' : '删除',
+            ? t('fileSwitcher.confirmRemoveLinked', { name: file.name })
+            : t('fileSwitcher.confirmDelete', { name: file.name }),
+        confirmLabel: isLinked ? t('fileSwitcher.removeLabel') : t('fileSwitcher.deleteLabel'),
         tone: 'danger'
     })
     if (!ok) return
@@ -211,24 +216,20 @@ const deleteSelected = async () => {
 
     const count = targets.length
     const linkedCount = targets.filter((file) => disk.isLinked(file.id)).length
-    const notes = [`确定要删除选中的 ${count} 篇文档吗？删除后无法恢复。`]
-    if (linkedCount) {
-        notes.push(
-            `其中 ${linkedCount} 篇关联了本地文件，只会从 MarkView 中移除，本地文件不会被删除；尚未写回的编辑将会丢失。`
-        )
-    }
-    if (count === files.value.length) notes.push('全部删除后会自动新建一篇空白文档。')
+    const notes = [t('fileSwitcher.batchConfirm', { n: count })]
+    if (linkedCount) notes.push(t('fileSwitcher.batchLinkedNote', { n: linkedCount }))
+    if (count === files.value.length) notes.push(t('fileSwitcher.batchAllNote'))
 
     const ok = await confirm.ask({
-        title: '批量删除文档',
-        message: notes.join(''),
-        confirmLabel: `删除 ${count} 篇`,
+        title: t('fileSwitcher.batchTitle'),
+        message: notes.join(t('fileSwitcher.noteSeparator')),
+        confirmLabel: t('fileSwitcher.batchConfirmLabel', { n: count }),
         tone: 'danger'
     })
     if (!ok) return
 
     documents.removeMany(targets.map((file) => file.id))
-    toast.show(`已删除 ${count} 篇文档`, { tone: 'success' })
+    toast.show(t('fileSwitcher.batchDeleted', { n: count }), { tone: 'success' })
     closeMenu()
 }
 

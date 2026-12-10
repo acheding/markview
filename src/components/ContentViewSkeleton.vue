@@ -1,5 +1,5 @@
 <template>
-    <div class="skeleton-shell" aria-busy="true" aria-label="加载中">
+    <div class="skeleton-shell" aria-busy="true" :aria-label="t('app.loading')">
         <!-- 编辑区骨架 -->
         <div class="skeleton-pane skeleton-editor">
             <div class="skeleton-header">
@@ -56,6 +56,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n/index.js'
 import PreviewSkeleton from './PreviewSkeleton.vue'
 
 const textWidths = [

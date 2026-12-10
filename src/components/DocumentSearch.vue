@@ -8,9 +8,9 @@
                 v-model="query"
                 class="document-search__input"
                 type="search"
-                :placeholder="`${searchShortcut} 搜索文档`"
+                :placeholder="t('search.placeholder', { shortcut: searchShortcut })"
                 autocomplete="off"
-                aria-label="搜索文档"
+                :aria-label="t('search.aria')"
                 :aria-expanded="isOpen"
                 aria-controls="document-search-results"
                 @focus="openResults"
@@ -21,8 +21,8 @@
                 v-if="query"
                 class="document-search__clear"
                 type="button"
-                v-tooltip="'清空搜索'"
-                aria-label="清空搜索"
+                v-tooltip="t('search.clear')"
+                :aria-label="t('search.clear')"
                 @mousedown.prevent
                 @click="clearSearch"
             ></button>
@@ -33,7 +33,7 @@
             id="document-search-results"
             class="document-search__menu"
             role="listbox"
-            aria-label="搜索结果"
+            :aria-label="t('search.results')"
         >
             <button
                 v-for="(result, index) in results"
@@ -52,7 +52,7 @@
                 <span class="document-search__meta">
                     <span class="document-search__name" :title="result.fileName">{{ result.fileName }}</span>
                     <span class="document-search__badge">
-                        {{ result.lineNumber ? `第 ${result.lineNumber} 行` : '文档名' }}
+                        {{ result.lineNumber ? t('search.line', { n: result.lineNumber }) : t('search.fileName') }}
                     </span>
                 </span>
                 <span class="document-search__excerpt">
@@ -66,7 +66,7 @@
                 </span>
             </button>
 
-            <div v-if="!results.length" class="document-search__empty">没有找到匹配的文档</div>
+            <div v-if="!results.length" class="document-search__empty">{{ t('search.empty') }}</div>
         </div>
     </div>
 </template>
@@ -75,6 +75,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { matchesShortcut, shortcutLabel } from '../composables/shortcuts.js'
 import { splitMatchParts } from '../core/search/snippet.js'
+import { t } from '../i18n/index.js'
 import { useWorkspace } from '../workspace/workspaceKey.js'
 
 // 占位文案里的快捷键与全局监听同源（见 composables/shortcuts.js）。

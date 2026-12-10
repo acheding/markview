@@ -20,6 +20,7 @@ import { createConfirmSession } from './confirmSession.js'
 import { createPreviewRenderSession } from './previewRenderSession.js'
 import { matchesShortcut } from '../composables/shortcuts.js'
 import { useTheme } from '../composables/useTheme.js'
+import { locale, t } from '../i18n/index.js'
 import { waitForAnimationFrame } from '../composables/useTransitionSettled.js'
 
 const getElementTop = (container, element) => {
@@ -108,10 +109,11 @@ export const createWorkspace = () => {
         onEarlyPaint: paintPreview,
         getTheme: () => theme.value
     })
+    // 渲染结果里的少量界面文案（空文档提示、复制按钮等）由 Worker 按语言产出，语言变化即重渲染。
     watch(
-        () => documents.content.value,
-        (source) => {
-            latestRenderSequence = previewRenderer.render(source ?? '')
+        [() => documents.content.value, locale],
+        ([source, currentLocale]) => {
+            latestRenderSequence = previewRenderer.render(source ?? '', currentLocale)
         },
         { immediate: true }
     )
@@ -338,6 +340,15 @@ export const createWorkspace = () => {
     // 用最新 Worker 原始结果离屏重建主题对应的 Mermaid SVG，再原子发布。
     watch(theme, () => previewRenderer.refresh())
 
+    // 切换界面语言：编辑器占位符 / 查找面板等文案热更新；未改动过的预置 README 换成新语言版本。
+    watch(locale, (next, prev) => {
+        editorController?.setLocale()
+        documents.relocalizePresets(prev, next).forEach(({ id, content }) => {
+            if (id === documents.activeFileId.value) editorController?.setDoc(content)
+            else editorController?.forgetDocument(id)
+        })
+    })
+
     // —— 分享 / 磁盘文件 / 导入会话 ——
     // 分享：生成 #share= 链接 + 启动时消费分享链接（见 shareSession.js）。
     const { shareActiveDocument } = createShareSession({ documents, toast, headings, waitForPreviewReady })
@@ -372,13 +383,16 @@ export const createWorkspace = () => {
             return
         }
         if (documents.saveStatus.value === SAVE_STATUS.MEMORY_ONLY) {
-            toast.show('浏览器存储不可用，内容仅在本次会话有效', { tone: 'warning', duration: 3000 })
+            toast.show(t('workspace.memoryOnly'), { tone: 'warning', duration: 3000 })
             return
         }
         await documents.flush()
-        toast.show(documents.saveStatus.value === SAVE_STATUS.FAILED ? '保存失败，请重试' : '已保存', {
-            tone: documents.saveStatus.value === SAVE_STATUS.FAILED ? 'error' : 'success'
-        })
+        toast.show(
+            documents.saveStatus.value === SAVE_STATUS.FAILED ? t('workspace.saveFailed') : t('workspace.saved'),
+            {
+                tone: documents.saveStatus.value === SAVE_STATUS.FAILED ? 'error' : 'success'
+            }
+        )
     }
 
     // Ctrl/Cmd + Shift + S：另存为本地文件并建立关联；不支持 File System Access 时降级为下载导出。
@@ -403,13 +417,13 @@ export const createWorkspace = () => {
             const { formatted, cursorOffset } = await formatMarkdown(source, editor.getCursorOffset())
             if (editorController !== editor || editor.getDoc() !== source) return
             if (formatted === source) {
-                toast.show('内容已符合格式')
+                toast.show(t('workspace.alreadyFormatted'))
                 return
             }
             editor.applyFormatted(formatted, cursorOffset)
-            toast.show('已格式化，Ctrl+Z 可整体撤销', { tone: 'success' })
+            toast.show(t('workspace.formatted'), { tone: 'success' })
         } catch {
-            toast.show('格式化失败，内容未做改动', { tone: 'error', duration: 3000 })
+            toast.show(t('workspace.formatFailed'), { tone: 'error', duration: 3000 })
         } finally {
             isFormatting = false
         }

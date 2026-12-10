@@ -1,4 +1,5 @@
 import { escapeHtml } from '../core/text.js'
+import { t } from '../i18n/index.js'
 import { hasMermaidSvgCached, renderMermaidSvg } from './mermaidRenderer.js'
 
 export const MERMAID_MARKER = 'class="mermaid-block"'
@@ -42,7 +43,7 @@ export const preparePreviewHtml = async (
         // 刚敲下 ```mermaid 还没写内容时源码为空，送去渲染必报错（还会白白拉起 mermaid 库），
         // 显示轻量等待提示即可。
         if (!code.trim()) {
-            block.innerHTML = '<p class="mermaid-empty">等待图表内容…</p>'
+            block.innerHTML = `<p class="mermaid-empty">${escapeHtml(t('preview.mermaidWaiting'))}</p>`
             continue
         }
 
@@ -58,8 +59,8 @@ export const preparePreviewHtml = async (
             const unknownType =
                 error?.name === 'UnknownDiagramError' || /no diagram type detected/i.test(error?.message || '')
             block.innerHTML = unknownType
-                ? '<p class="mermaid-empty">等待图表内容…</p>'
-                : `<pre class="mermaid-error">Mermaid 渲染失败：${escapeHtml(error?.message || String(error))}</pre>`
+                ? `<p class="mermaid-empty">${escapeHtml(t('preview.mermaidWaiting'))}</p>`
+                : `<pre class="mermaid-error">${escapeHtml(t('preview.mermaidError', { message: error?.message || String(error) }))}</pre>`
         }
     }
 

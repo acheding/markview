@@ -13,6 +13,18 @@ export const stripHtml = (value = '') =>
         .replace(/<[^>]*>/g, '')
         .trim()
 
+// 还原 marked / escapeHtml 产出的 HTML 实体，供目录等纯文本展示（Worker 中无 DOM 可借用）。
+const NAMED_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
+
+export const decodeHtmlEntities = (value = '') =>
+    String(value).replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, entity) => {
+        if (entity[0] === '#') {
+            const code = entity[1].toLowerCase() === 'x' ? parseInt(entity.slice(2), 16) : parseInt(entity.slice(1), 10)
+            return Number.isFinite(code) && code <= 0x10ffff ? String.fromCodePoint(code) : match
+        }
+        return NAMED_ENTITIES[entity.toLowerCase()] ?? match
+    })
+
 export const countWords = (value = '') => {
     const words = value.match(/[一-龥]|[a-zA-Z]+(?:['’][a-zA-Z]+)?/g)
     return words ? words.length : 0

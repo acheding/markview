@@ -1,5 +1,6 @@
 import { RangeSetBuilder, StateField } from '@codemirror/state'
 import { Decoration, EditorView, WidgetType } from '@codemirror/view'
+import { t } from '../../i18n/index.js'
 
 // 把内联图片的 base64 数据在编辑器里折叠成简短占位（⋯ 图片数据 12KB ⋯），改善阅读体验。
 // 仅显示层折叠：文档实际内容不变，预览 / 导出 / 复制拿到的仍是完整 base64。
@@ -31,7 +32,7 @@ class DataUrlWidget extends WidgetType {
     toDOM() {
         const span = document.createElement('span')
         span.className = 'cm-data-url-fold'
-        span.textContent = `⋯ 图片数据 ${this.label} ⋯`
+        span.textContent = t('editor.imageData', { label: this.label })
         return span
     }
 

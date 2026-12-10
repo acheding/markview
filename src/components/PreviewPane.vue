@@ -7,23 +7,25 @@
             </div>
 
             <!-- 展开态：保存状态已随文件名放在编辑区头部；左侧源码统计，右侧阅读时长 + 目录开关 -->
-            <div v-else class="preview-stats" aria-label="文档统计">
+            <div v-else class="preview-stats" :aria-label="t('preview.statsAria')">
                 <span class="preview-stat"
-                    >行数 <strong>{{ documents.stats.value.lines }}</strong></span
+                    >{{ t('preview.lines') }} <strong>{{ documents.stats.value.lines }}</strong></span
                 >
                 <span class="preview-stat"
-                    >字数 <strong>{{ documents.stats.value.words }}</strong></span
+                    >{{ t('preview.words') }} <strong>{{ documents.stats.value.words }}</strong></span
                 >
                 <span class="preview-stat"
-                    >字符 <strong>{{ documents.stats.value.chars }}</strong></span
+                    >{{ t('preview.chars') }} <strong>{{ documents.stats.value.chars }}</strong></span
                 >
                 <span v-if="documents.stats.value.images" class="preview-stat"
-                    >图片 <strong>{{ documents.stats.value.images }}</strong></span
+                    >{{ t('preview.images') }} <strong>{{ documents.stats.value.images }}</strong></span
                 >
             </div>
 
             <div v-if="!layout.isEditorCollapsed.value" class="preview-header-end">
-                <span v-if="readingMinutes" class="preview-reading-time">约 {{ readingMinutes }} 分钟读完</span>
+                <span v-if="readingMinutes" class="preview-reading-time">{{
+                    t('preview.readingTime', { n: readingMinutes })
+                }}</span>
                 <TocToggle />
             </div>
         </div>
@@ -42,7 +44,7 @@
                 ref="contentRef"
                 class="preview-content markdown-body"
                 tabindex="-1"
-                aria-label="Markdown 预览"
+                :aria-label="t('preview.aria')"
                 v-html="html"
                 @pointerdown="search.clearActiveMatch()"
                 @click="handlePreviewClick"
@@ -62,8 +64,8 @@
                     v-show="isBackTopVisible"
                     class="preview-back-top"
                     type="button"
-                    v-tooltip="'回到顶部'"
-                    aria-label="回到顶部"
+                    v-tooltip="t('preview.backToTop')"
+                    :aria-label="t('preview.backToTop')"
                     @click="scrollToTop"
                 >
                     <span
@@ -97,6 +99,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import backToTopIcon from '../assets/back-to-top.svg'
 import { copyText } from '../composables/clipboard.js'
 import { estimateReadingMinutes, stripImageData } from '../core/text.js'
+import { t } from '../i18n/index.js'
 import { useWorkspace } from '../workspace/workspaceKey.js'
 import PanelToolbar from './PanelToolbar.vue'
 import PreviewSkeleton from './PreviewSkeleton.vue'
@@ -137,11 +140,11 @@ const handleCodeCopy = async (button) => {
     // 只改 label 文字，保留按钮内的打勾 SVG（textContent 赋值会把它清掉）
     const label = button.querySelector('.code-copy__label') || button
     const ok = await copyText(code.textContent || '')
-    label.textContent = ok ? '已复制' : '复制失败'
+    label.textContent = ok ? t('preview.copied') : t('preview.copyFailed')
     button.classList.toggle('is-copied', ok)
     window.clearTimeout(button._copyTimer)
     button._copyTimer = window.setTimeout(() => {
-        label.textContent = '复制'
+        label.textContent = t('preview.copy')
         button.classList.remove('is-copied')
     }, 1200)
 }

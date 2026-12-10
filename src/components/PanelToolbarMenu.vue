@@ -5,8 +5,8 @@
             type="button"
             :aria-expanded="isOpen"
             aria-haspopup="menu"
-            v-tooltip="'导出'"
-            aria-label="导出"
+            v-tooltip="t('toolbar.export')"
+            :aria-label="t('toolbar.export')"
             @click="isOpen = !isOpen"
         >
             <span class="toolbar-menu__dots" aria-hidden="true">⋯</span>
@@ -15,15 +15,15 @@
         <div v-if="isOpen" class="toolbar-menu__list" role="menu">
             <button class="toolbar-menu__item" type="button" role="menuitem" @click="run(exporting.exportActiveFile)">
                 <span class="toolbar-action-icon" :style="iconStyle(exportFileIcon)" aria-hidden="true" />
-                导出 Markdown
+                {{ t('toolbar.exportMd') }}
             </button>
             <button class="toolbar-menu__item" type="button" role="menuitem" @click="run(exporting.exportHtml)">
                 <span class="toolbar-action-icon" :style="iconStyle(exportHtmlIcon)" aria-hidden="true" />
-                导出 HTML
+                {{ t('toolbar.exportHtml') }}
             </button>
             <button class="toolbar-menu__item" type="button" role="menuitem" @click="run(exporting.print)">
                 <span class="toolbar-action-icon" :style="iconStyle(printIcon)" aria-hidden="true" />
-                导出 PDF / 打印
+                {{ t('toolbar.exportPdf') }}
             </button>
         </div>
     </div>
@@ -34,6 +34,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import exportFileIcon from '../assets/export-file.svg'
 import exportHtmlIcon from '../assets/export-html.svg'
 import printIcon from '../assets/print.svg'
+import { t } from '../i18n/index.js'
 import { useWorkspace } from '../workspace/workspaceKey.js'
 
 const { exporting } = useWorkspace()

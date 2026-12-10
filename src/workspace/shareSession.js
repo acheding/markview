@@ -1,6 +1,7 @@
 import { nextTick, watch } from 'vue'
 import { copyText } from '../composables/clipboard.js'
 import { decodeShareHash, encodeSharePayload } from '../core/share/shareLink.js'
+import { t } from '../i18n/index.js'
 
 // URL 分享会话：把文档压缩进链接 hash（生成端），以及启动时消费 #share= 链接（还原端）。
 // 链接自包含、无需后端；带锚点时生成「定位分享链接」，打开后直达对应标题。
@@ -13,7 +14,7 @@ export const createShareSession = ({ documents, toast, headings, waitForPreviewR
         if (!shared) return null
         documents.importFile({ name: shared.name, content: shared.content })
         history.replaceState(null, '', window.location.pathname + window.location.search)
-        toast.show('已打开分享的文档', { tone: 'success' })
+        toast.show(t('share.opened'), { tone: 'success' })
         return shared
     }
 
@@ -22,7 +23,7 @@ export const createShareSession = ({ documents, toast, headings, waitForPreviewR
     const shareActiveDocument = async (anchor) => {
         // 通过 @click 直接绑定时首参会是 MouseEvent，仅接受字符串锚点。
         const anchorId = typeof anchor === 'string' && anchor ? anchor : null
-        const name = documents.activeFile.value?.name || '未命名文档.md'
+        const name = documents.activeFile.value?.name || t('document.untitledShareName')
         const compressed = encodeSharePayload({ name, content: documents.content.value, anchor: anchorId })
         const url = new URL(window.location.href)
         url.hash = `share=${compressed}`
@@ -32,8 +33,8 @@ export const createShareSession = ({ documents, toast, headings, waitForPreviewR
             // hash 不会发到服务器，故不受 8KB URL 限制；真正的上限是浏览器地址栏（Safari 约 8 万字符最保守）
             // 与聊天软件粘贴截断，故阈值放宽到 5 万，超出也只是温和提示、仍复制成功。
             const isLong = link.length > 50000
-            const label = anchorId ? '定位分享链接' : '分享链接'
-            toast.show(isLong ? `${label}已复制（较长，可能被截断）` : `${label}已复制到剪贴板`, {
+            const label = anchorId ? t('share.anchorLink') : t('share.link')
+            toast.show(isLong ? t('share.copiedLong', { label }) : t('share.copied', { label }), {
                 tone: 'success',
                 duration: isLong ? 3200 : 2200
             })
@@ -41,7 +42,7 @@ export const createShareSession = ({ documents, toast, headings, waitForPreviewR
         }
         // 复制彻底失败：把链接写进地址栏，用户可手动复制。
         window.location.hash = `share=${compressed}`
-        toast.show('已生成链接，请从地址栏手动复制', { tone: 'warning', duration: 3600 })
+        toast.show(t('share.manualCopy'), { tone: 'warning', duration: 3600 })
         return false
     }
 

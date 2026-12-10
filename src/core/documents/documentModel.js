@@ -1,7 +1,10 @@
 // 文档领域模型：ID 生成、文件名派生/清洗/去重、状态归一化。
 // 全部为纯函数，预置文档以参数注入，便于单测。
 
-export const DEFAULT_DOCUMENT_NAME = '新文档.md'
+import { t } from '../../i18n/index.js'
+
+// 默认文件名随界面语言（新文档.md / Untitled.md）。
+export const defaultDocumentName = () => t('document.defaultName')
 
 const createId = () => `doc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
 
@@ -35,7 +38,7 @@ export const normalizeFileName = (value) => {
         .trim()
         .slice(0, 80)
 
-    return safeName ? `${safeName}.md` : DEFAULT_DOCUMENT_NAME
+    return safeName ? `${safeName}.md` : defaultDocumentName()
 }
 
 export const normalizeImportedFileName = (value, content) => {
@@ -86,7 +89,7 @@ export const deriveDocumentName = (content) => {
 
     if (contentTitle) return normalizeFileName(contentTitle)
 
-    return DEFAULT_DOCUMENT_NAME
+    return defaultDocumentName()
 }
 
 export const createDocument = (content = '', name = '') => {

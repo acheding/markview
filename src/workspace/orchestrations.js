@@ -1,5 +1,6 @@
 import { nextTick } from 'vue'
 import { waitForAnimationFrame, waitForTransition } from '../composables/useTransitionSettled.js'
+import { t } from '../i18n/index.js'
 
 const TRANSITION_PROPERTIES = ['width', 'min-width', 'height', 'min-height']
 const SEARCH_VIEWPORT_RATIO = 0.3
@@ -127,9 +128,9 @@ export const createOrchestrations = ({
 
     const clearContent = async () => {
         const ok = await confirm.ask({
-            title: '清空内容',
-            message: '确定要清空当前文档的所有内容吗？此操作可撤销（Ctrl + Z）。',
-            confirmLabel: '清空',
+            title: t('workspace.clearTitle'),
+            message: t('workspace.clearMessage'),
+            confirmLabel: t('workspace.clearLabel'),
             tone: 'danger'
         })
         if (!ok) return

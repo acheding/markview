@@ -1,3 +1,4 @@
+import { t } from '../../i18n/index.js'
 import { findAllTextMatches, mergeMatchRanges, normalizeQuery } from './match.js'
 
 // 摘要按 2 行截断（-webkit-line-clamp: 2）显示，命中词必须落在可视的前 2 行内。
@@ -19,7 +20,7 @@ export const buildSnippet = (line, rawTerm, occurrence = 0) => {
         .trim()
         .replace(/\s+/g, ' ')
     const term = normalizeQuery(rawTerm)
-    if (!text) return '空行'
+    if (!text) return t('search.emptyLine')
     if (!term) return truncateEnd(text, SNIPPET_FALLBACK_LENGTH)
 
     const matches = findAllTextMatches(text, term)

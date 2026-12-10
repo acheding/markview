@@ -1,4 +1,5 @@
 import { EditorView } from '@codemirror/view'
+import { t } from '../../i18n/index.js'
 import { compressImageToDataUrl } from './imageCompress.js'
 
 // 粘贴 / 拖拽图片 → 压缩为 base64 data URL，插入 Markdown 图片语法。
@@ -46,10 +47,12 @@ export const compressImagesToMarkdown = async (files, { onNotify } = {}) => {
     }
 
     const reasons = []
-    if (tooLarge) reasons.push(`${tooLarge} 张图片超过 ${MAX_IMAGE_MB}MB`)
-    if (cannotInline) reasons.push(`${cannotInline} 张图片过大且无法压缩`)
-    if (failed) reasons.push(`${failed} 张图片读取失败`)
-    if (reasons.length) onNotify?.(`${reasons.join('，')}，未插入`)
+    if (tooLarge) reasons.push(t('editor.imageTooLarge', { n: tooLarge, mb: MAX_IMAGE_MB }))
+    if (cannotInline) reasons.push(t('editor.imageCannotInline', { n: cannotInline }))
+    if (failed) reasons.push(t('editor.imageFailed', { n: failed }))
+    if (reasons.length) {
+        onNotify?.(t('editor.imageNotInserted', { reasons: reasons.join(t('editor.imageReasonSeparator')) }))
+    }
 
     return snippets.join('\n')
 }

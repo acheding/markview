@@ -1,3 +1,5 @@
+import { t } from '../../i18n/index.js'
+
 const LINK_DESTINATION_PATTERN = /\]\(([^)\s]*)$/
 const ANCHOR_VALID_FOR = /^#[^)\s]*$/
 // 不允许以 # 开头：一旦输入 #，需让文档补全结果失效并重新查询，切换到锚点补全
@@ -16,7 +18,7 @@ const documentOptions = (documents) =>
         return {
             label: href,
             displayLabel: document.name,
-            detail: '工作区文档',
+            detail: t('editor.completionDocument'),
             apply: href,
             type: 'text'
         }

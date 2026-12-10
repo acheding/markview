@@ -12,8 +12,8 @@
                 <button
                     class="toolbar-action-button"
                     type="button"
-                    v-tooltip="{ text: '新建文档', keys: shortcutLabel('new') }"
-                    aria-label="新建文档"
+                    v-tooltip="{ text: t('toolbar.new'), keys: shortcutLabel('new') }"
+                    :aria-label="t('toolbar.new')"
                     @click="createNewDocument"
                 >
                     <span
@@ -25,8 +25,8 @@
                 <button
                     class="toolbar-action-button"
                     type="button"
-                    v-tooltip="{ text: '清空内容', keys: shortcutLabel('clear') }"
-                    aria-label="清空内容"
+                    v-tooltip="{ text: t('toolbar.clear'), keys: shortcutLabel('clear') }"
+                    :aria-label="t('toolbar.clear')"
                     @click="actions.clearContent()"
                 >
                     <span
@@ -43,8 +43,8 @@
                 v-if="disk.isSupported"
                 class="toolbar-action-button"
                 type="button"
-                v-tooltip="{ text: '打开本地文件', keys: shortcutLabel('open') }"
-                aria-label="打开本地文件"
+                v-tooltip="{ text: t('toolbar.open'), keys: shortcutLabel('open') }"
+                :aria-label="t('toolbar.open')"
                 @click="disk.openFilePicker()"
             >
                 <span
@@ -56,8 +56,8 @@
             <button
                 class="toolbar-action-button"
                 type="button"
-                v-tooltip="{ text: '导入文件', keys: shortcutLabel('import') }"
-                aria-label="导入文件"
+                v-tooltip="{ text: t('toolbar.import'), keys: shortcutLabel('import') }"
+                :aria-label="t('toolbar.import')"
                 @click="openImportPicker"
             >
                 <span
@@ -74,8 +74,8 @@
             <button
                 class="toolbar-action-button"
                 type="button"
-                v-tooltip="{ text: '复制分享链接', keys: shortcutLabel('share') }"
-                aria-label="复制分享链接"
+                v-tooltip="{ text: t('toolbar.share'), keys: shortcutLabel('share') }"
+                :aria-label="t('toolbar.share')"
                 @click="share"
             >
                 <span class="toolbar-action-icon" :style="{ '--icon-url': `url(${shareIcon})` }" aria-hidden="true" />
@@ -86,8 +86,8 @@
                 v-if="context === 'editor'"
                 class="toolbar-action-button"
                 type="button"
-                v-tooltip="{ text: '折叠编辑区', keys: shortcutLabel('toggle-editor') }"
-                aria-label="折叠编辑区"
+                v-tooltip="{ text: t('toolbar.collapseEditor'), keys: shortcutLabel('toggle-editor') }"
+                :aria-label="t('toolbar.collapseEditor')"
                 @click="actions.setEditorCollapsed(true)"
             >
                 <span
@@ -102,8 +102,8 @@
                 v-if="context === 'preview'"
                 class="toolbar-action-button"
                 type="button"
-                v-tooltip="{ text: '展开编辑区', keys: shortcutLabel('toggle-editor') }"
-                aria-label="展开编辑区"
+                v-tooltip="{ text: t('toolbar.expandEditor'), keys: shortcutLabel('toggle-editor') }"
+                :aria-label="t('toolbar.expandEditor')"
                 @click="actions.setEditorCollapsed(false)"
             >
                 <span
@@ -128,6 +128,7 @@ import newFileIcon from '../assets/new-file.svg'
 import openLocalFileIcon from '../assets/open-file.svg'
 import shareIcon from '../assets/share.svg'
 import { shortcutLabel } from '../composables/shortcuts.js'
+import { t } from '../i18n/index.js'
 import { useWorkspace } from '../workspace/workspaceKey.js'
 import FileSwitcher from './FileSwitcher.vue'
 import PanelToolbarMenu from './PanelToolbarMenu.vue'
