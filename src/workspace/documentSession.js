@@ -247,25 +247,52 @@ export const createDocumentSession = ({ onExternalUpdate, isNameLocked } = {}) =
         scheduler.schedule({ delay: 0 })
     }
 
-    const remove = (id) => {
-        const index = state.value.files.findIndex((file) => file.id === id)
-        if (index === -1) return
+    // 批量删除：一次提交、一次落盘。活动文档被删时，改选到原位置之后最近的幸存文档，
+    // 其后无幸存则取之前最近的一篇（与单删「删哪篇就落到它下一篇」的手感一致）。
+    const removeMany = (ids) => {
+        const doomed = new Set(ids)
+        const currentFiles = state.value.files
+        if (!currentFiles.some((file) => doomed.has(file.id))) return
 
         commitBeforeSwitch()
-        state.value.files.splice(index, 1)
 
-        if (!state.value.files.length) {
+        const activeIndex = currentFiles.findIndex((file) => file.id === state.value.activeId)
+        const survivors = currentFiles.filter((file) => !doomed.has(file.id))
+
+        if (!survivors.length) {
             const file = createDocument('')
-            state.value.files.push(file)
+            state.value.files = [file]
             state.value.activeId = file.id
             scheduler.schedule({ delay: 0 })
             return
         }
 
-        if (state.value.activeId === id) {
-            const nextFile = state.value.files[Math.min(index, state.value.files.length - 1)]
-            state.value.activeId = nextFile.id
+        if (doomed.has(state.value.activeId)) {
+            const after = currentFiles.slice(activeIndex + 1).find((file) => !doomed.has(file.id))
+            const before = currentFiles
+                .slice(0, Math.max(activeIndex, 0))
+                .reverse()
+                .find((file) => !doomed.has(file.id))
+            state.value.activeId = (after || before).id
         }
+        state.value.files = survivors
+        scheduler.schedule({ delay: 0 })
+    }
+
+    const remove = (id) => removeMany([id])
+
+    // 手动排序：把文档挪到 toIndex（按移除自身后的列表计）。顺序随 meta.order 落盘，
+    // 别的标签页经 reconcile 采纳 incoming 顺序。不改 updatedAt——排序不是内容变更。
+    const move = (id, toIndex) => {
+        const list = state.value.files
+        const fromIndex = list.findIndex((file) => file.id === id)
+        if (fromIndex === -1) return
+
+        const target = Math.max(0, Math.min(Math.trunc(toIndex), list.length - 1))
+        if (target === fromIndex) return
+
+        const [file] = list.splice(fromIndex, 1)
+        list.splice(target, 0, file)
         scheduler.schedule({ delay: 0 })
     }
 
@@ -341,6 +368,8 @@ export const createDocumentSession = ({ onExternalUpdate, isNameLocked } = {}) =
         setDocumentName,
         replaceContent,
         remove,
+        removeMany,
+        move,
         setContent,
         clearContent,
         hydrate,
