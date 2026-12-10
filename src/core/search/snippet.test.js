@@ -17,6 +17,24 @@ describe('buildSnippet', () => {
     })
 })
 
+describe('buildSnippet window edges', () => {
+    it('does not cut another match in half at the end of the window', () => {
+        // 目标在行首，窗口终点 86 恰好落在第二处 "目标"（85–87）中间。
+        const line = `目标${'中'.repeat(83)}目标${'尾'.repeat(10)}`
+        const snippet = buildSnippet(line, '目标', 0)
+
+        expect(snippet).toBe(`目标${'中'.repeat(83)}...`)
+    })
+
+    it('does not cut another match in half at the start of the window', () => {
+        // 第二处目标（24–26）前 12 字的窗口起点 12 落在第一处 "目标"（11–13）中间。
+        const line = `${'前'.repeat(11)}目标${'中'.repeat(11)}目标${'后'.repeat(5)}`
+        const snippet = buildSnippet(line, '目标', 1)
+
+        expect(snippet).toBe(`...${'中'.repeat(11)}目标${'后'.repeat(5)}`)
+    })
+})
+
 describe('buildSnippet occurrence', () => {
     it('centers the excerpt around the requested occurrence', () => {
         const line = `目标${'中'.repeat(120)}目标${'尾'.repeat(10)}`

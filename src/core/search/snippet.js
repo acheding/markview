@@ -29,9 +29,20 @@ export const buildSnippet = (line, rawTerm, occurrence = 0) => {
     // 命中词固定落在摘要开头附近（前置约 SNIPPET_CONTEXT_BEFORE 字）。
     // 命中词靠近行尾时不把窗口往前拉去补齐长度——否则会把高亮推到摘要末尾、被 2 行 clamp 裁掉。
     // 命中词靠近行首时向后延伸补齐上下文即可。
-    const start = Math.max(0, match.from - SNIPPET_CONTEXT_BEFORE)
+    let start = Math.max(0, match.from - SNIPPET_CONTEXT_BEFORE)
     const minEnd = start === 0 ? Math.min(text.length, SNIPPET_CONTEXT_BEFORE + term.length + SNIPPET_CONTEXT_AFTER) : 0
-    const end = Math.min(text.length, Math.max(match.to + SNIPPET_CONTEXT_AFTER, minEnd))
+    let end = Math.min(text.length, Math.max(match.to + SNIPPET_CONTEXT_AFTER, minEnd))
+
+    // 窗口边界落在别处命中中间时向内收，不留被切掉一半、因此无法高亮的残词（如结尾 "目..."）。
+    // 只向内收不向外扩：摘要长度有界，且绝不越过目标命中本身。
+    // 用含重叠的命中判断，与 splitMatchParts 的高亮范围一致；按升序 / 降序遍历以处理连锁重叠。
+    const covered = findAllTextMatches(text, term, { overlap: true })
+    for (const item of covered) {
+        if (item.from < start && item.to > start) start = Math.min(item.to, match.from)
+    }
+    for (const item of [...covered].reverse()) {
+        if (item.from < end && item.to > end) end = Math.max(item.from, match.to)
+    }
 
     const prefix = start > 0 ? '...' : ''
     const suffix = end < text.length ? '...' : ''
