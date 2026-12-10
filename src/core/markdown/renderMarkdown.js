@@ -128,6 +128,22 @@ const getCodeSourceLineAttrs = (token) => {
 
 const getCellAlignAttr = (align) => (align ? ` style="text-align:${align}"` : '')
 
+// 表格 body 行逐行标注源码行：整张表只有 .table-wrap 一个锚点时，表格文本又不含换行，
+// 预览搜索高亮无法在块内按行挑选命中，表格里任何一条结果都会落到第一个命中上。
+// GFM 表格一行即一条源码行：表头占 sourceLine，分隔行 +1，第 i 个 body 行为 sourceLine + 2 + i。
+// 表头行不另标注，由 .table-wrap（同一行号）代表，滚动同步 / 视口恢复对表头的行为不变。
+// raw 行数与「表头 + 分隔行 + body 行」对不上时（防御性）放弃逐行标注，退回整表一个锚点。
+const getTableRowLineAttrs = (token) => {
+    if (!Number.isFinite(token?.sourceLine)) return []
+
+    const rawLineCount = String(token.raw || '')
+        .replace(/\n+$/, '')
+        .split('\n').length
+    if (rawLineCount !== token.rows.length + 2) return []
+
+    return token.rows.map((_, index) => ` data-source-line="${token.sourceLine + 2 + index}"`)
+}
+
 const createTitleAttr = (title) => (title ? ` title="${escapeHtml(title)}"` : '')
 
 const isSafeUrl = (
@@ -365,8 +381,9 @@ export const renderMarkdown = async (source) => {
                                 `<th${getCellAlignAttr(token.align[index])}>${this.parser.parseInline(cell.tokens)}</th>`
                         )
                         .join('')
+                    const rowLineAttrs = getTableRowLineAttrs(token)
                     const rows = token.rows
-                        .map((row) => {
+                        .map((row, rowIndex) => {
                             const cells = row
                                 .map(
                                     (cell, index) =>
@@ -374,7 +391,7 @@ export const renderMarkdown = async (source) => {
                                 )
                                 .join('')
 
-                            return `<tr>${cells}</tr>`
+                            return `<tr${rowLineAttrs[rowIndex] ?? ''}>${cells}</tr>`
                         })
                         .join('')
 
