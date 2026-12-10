@@ -50,6 +50,15 @@ describe('renderMarkdown', () => {
         expect(html).toContain('<div class="mermaid-block" data-source-line="7" data-source-content-line="8">')
     })
 
+    it('annotates every table body row with its own source line', async () => {
+        const { html } = await renderMarkdown('intro\n\n| a | b |\n| --- | --- |\n| x | `y` |\n| z | w |')
+
+        // 表头由 .table-wrap 代表（第 3 行），分隔行第 4 行，body 行依次为第 5、6 行。
+        expect(html).toContain('<div class="table-wrap" data-source-line="3"><table><thead><tr><th>')
+        expect(html).toContain('<tr data-source-line="5"><td>x</td>')
+        expect(html).toContain('<tr data-source-line="6"><td>z</td>')
+    })
+
     it('shows an empty hint for blank input', async () => {
         expect((await renderMarkdown('   ')).html).toContain('empty-hint')
     })
