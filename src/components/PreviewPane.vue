@@ -1,45 +1,31 @@
 <template>
     <section class="preview-panel" :style="{ width: normalizedWidth }">
         <div class="panel-header">
-            <!-- 折叠态：文件切换 + 操作按钮 -->
+            <!-- 折叠态：整行合并为文件名 + 保存状态 + 操作按钮（不展示统计） -->
             <div v-if="layout.isEditorCollapsed.value" class="preview-collapsed-toolbar">
                 <PanelToolbar context="preview" />
             </div>
 
-            <template v-else>
-                <div class="preview-stats" aria-label="文档统计">
-                    <span class="preview-stat"
-                        >行数 <strong>{{ documents.stats.value.lines }}</strong></span
-                    >
-                    <span class="preview-stat"
-                        >字数 <strong>{{ documents.stats.value.words }}</strong></span
-                    >
-                    <span class="preview-stat"
-                        >字符 <strong>{{ documents.stats.value.chars }}</strong></span
-                    >
-                    <span v-if="documents.stats.value.images" class="preview-stat"
-                        >图片 <strong>{{ documents.stats.value.images }}</strong></span
-                    >
-                </div>
+            <!-- 展开态：保存状态已随文件名放在编辑区头部；左侧源码统计，右侧阅读时长 + 目录开关 -->
+            <div v-else class="preview-stats" aria-label="文档统计">
+                <span class="preview-stat"
+                    >行数 <strong>{{ documents.stats.value.lines }}</strong></span
+                >
+                <span class="preview-stat"
+                    >字数 <strong>{{ documents.stats.value.words }}</strong></span
+                >
+                <span class="preview-stat"
+                    >字符 <strong>{{ documents.stats.value.chars }}</strong></span
+                >
+                <span v-if="documents.stats.value.images" class="preview-stat"
+                    >图片 <strong>{{ documents.stats.value.images }}</strong></span
+                >
+            </div>
 
-                <Transition name="save-status" mode="out-in">
-                    <!-- 需用户处置的状态（待授权 / 文件丢失）标签升级为按钮：
-                         待授权点击在用户手势内重新请求权限；丢失点击唤起处置弹窗（另存 / 取消关联） -->
-                    <button
-                        v-if="statusAction"
-                        :key="statusAction"
-                        class="preview-save-status preview-save-status--action"
-                        type="button"
-                        @click="runStatusAction"
-                    >
-                        {{ statusLabel }}
-                    </button>
-                    <span v-else :key="statusLabel" class="preview-save-status">
-                        <span v-if="isSaving" class="preview-save-status__dot" aria-hidden="true" />
-                        {{ statusLabel }}
-                    </span>
-                </Transition>
-            </template>
+            <div v-if="!layout.isEditorCollapsed.value" class="preview-header-end">
+                <span v-if="readingMinutes" class="preview-reading-time">约 {{ readingMinutes }} 分钟读完</span>
+                <TocToggle />
+            </div>
         </div>
 
         <div
@@ -89,12 +75,14 @@
             </Transition>
 
             <ResizeDivider
+                v-show="!layout.isTocCollapsed.value"
                 class="toc-divider"
                 :active="layout.isTocResizing.value"
                 @resize-start="layout.startTocResize"
             />
 
             <TableOfContents
+                v-show="!layout.isTocCollapsed.value"
                 :items="toc"
                 :active-id="headings.activeHeadingId.value"
                 :width="layout.tocWidthStyle.value"
@@ -107,17 +95,17 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import backToTopIcon from '../assets/back-to-top.svg'
-import { SAVE_STATUS } from '../core/documents/persistenceScheduler.js'
-import { FILE_LINK_STATUS } from '../workspace/fileSession.js'
 import { copyText } from '../composables/clipboard.js'
+import { estimateReadingMinutes, stripImageData } from '../core/text.js'
 import { useWorkspace } from '../workspace/workspaceKey.js'
 import PanelToolbar from './PanelToolbar.vue'
 import PreviewSkeleton from './PreviewSkeleton.vue'
 import ResizeDivider from './ResizeDivider.vue'
 import TableOfContents from './TableOfContents.vue'
+import TocToggle from './TocToggle.vue'
 
 const workspace = useWorkspace()
-const { documents, disk, search, layout, headings, html, toc, isPreviewReady } = workspace
+const { documents, search, layout, headings, html, toc, isPreviewReady } = workspace
 
 const contentRef = ref(null)
 const isBackTopVisible = ref(false)
@@ -126,29 +114,8 @@ const hasOverflow = ref(false)
 
 const normalizedWidth = computed(() => (layout.isEditorCollapsed.value ? '100%' : layout.previewWidth.value))
 
-// 状态标签：活动文档关联了本地文件时优先展示文件维度状态（写回/未写回/授权），
-// 但 IndexedDB 保存失败是数据安全信号，始终优先露出。
-const fileStatus = computed(() => disk.activeStatus.value)
-const statusLabel = computed(() => {
-    if (documents.saveStatus.value === SAVE_STATUS.FAILED || !fileStatus.value) {
-        return documents.saveStatusLabel.value
-    }
-    return disk.activeStatusLabel.value
-})
-// 需用户处置的文件状态 → 标签按钮化；IndexedDB 保存失败时让位于失败提示。
-const statusAction = computed(() => {
-    if (documents.saveStatus.value === SAVE_STATUS.FAILED) return null
-    if (fileStatus.value === FILE_LINK_STATUS.PERMISSION) return 'permission'
-    if (fileStatus.value === FILE_LINK_STATUS.MISSING) return 'missing'
-    return null
-})
-const runStatusAction = () => {
-    if (statusAction.value === 'permission') disk.requestActivePermission()
-    else if (statusAction.value === 'missing') disk.resolveMissingFile()
-}
-const isSaving = computed(() =>
-    fileStatus.value ? fileStatus.value === FILE_LINK_STATUS.WRITING : documents.saveStatus.value === SAVE_STATUS.SAVING
-)
+// 与字数同口径（源码剔除图片数据），按中英文各自的阅读速度估算。
+const readingMinutes = computed(() => estimateReadingMinutes(stripImageData(documents.content.value)))
 
 // 由预览滚动位置算出阅读进度（0~1）。内容不足一屏时隐藏进度条。
 const updateReadingProgress = () => {
@@ -345,78 +312,24 @@ onBeforeUnmount(() => {
     white-space: nowrap;
 }
 
+.preview-header-end {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.preview-reading-time {
+    color: var(--color-subtle);
+    font-size: var(--font-size-sm);
+    white-space: nowrap;
+}
+
 .preview-stat strong {
     min-width: 24px;
     color: var(--color-text);
     font-weight: 650;
     text-align: left;
-}
-
-.preview-save-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    flex-shrink: 0;
-    color: var(--color-subtle);
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    line-height: 1.2;
-    white-space: nowrap;
-}
-
-/* 待授权态：标签是可点击按钮，用强调色提示需要用户动作 */
-.preview-save-status--action {
-    justify-content: center;
-    padding: 4px 9px;
-    border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
-    border-radius: var(--radius-full);
-    background: color-mix(in srgb, var(--color-accent) 10%, transparent);
-    color: var(--color-accent);
-    cursor: pointer;
-    font: inherit;
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    /* font 简写会把 line-height 重置为 normal（约 1.4），中文字形在高行盒内偏上，
-       视觉上不居中；压回 1 让字形盒贴紧内容区，配合对称 padding 实现视觉居中 */
-    line-height: 1;
-    transition:
-        background var(--duration-fast) ease,
-        border-color var(--duration-fast) ease;
-}
-
-.preview-save-status--action:hover {
-    border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
-    background: color-mix(in srgb, var(--color-accent) 16%, transparent);
-}
-
-/* 「保存中」的呼吸圆点：明暗与缩放同步起伏，提示写入正在进行 */
-.preview-save-status__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: var(--radius-full);
-    background: var(--color-accent);
-    animation: save-dot-breathe 1.1s ease-in-out infinite;
-}
-
-@keyframes save-dot-breathe {
-    50% {
-        opacity: 0.35;
-        transform: scale(0.72);
-    }
-}
-
-/* 状态文字切换（保存中 → 已自动保存等）：出快进慢的轻微淡入淡出 */
-.save-status-enter-active {
-    transition: opacity var(--duration-fast) ease;
-}
-
-.save-status-leave-active {
-    transition: opacity 0.08s ease;
-}
-
-.save-status-enter-from,
-.save-status-leave-to {
-    opacity: 0;
 }
 
 .preview-back-top {
@@ -485,6 +398,11 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 768px) {
+    /* 手机宽度下头部放不下统计 + 阅读时长，优先保留统计 */
+    .preview-reading-time {
+        display: none;
+    }
+
     .preview-panel {
         width: 100% !important;
         /* 纵向堆叠：横向最小宽度约束不再适用 */

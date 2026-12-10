@@ -7,6 +7,7 @@ import { usePointerResize } from '../composables/usePointerResize.js'
 const EDITOR_COLLAPSED_STORAGE_KEY = 'markview:editor-collapsed'
 const EDITOR_WIDTH_STORAGE_KEY = 'markview:editor-width'
 const TOC_WIDTH_STORAGE_KEY = 'markview:toc-width'
+const TOC_COLLAPSED_STORAGE_KEY = 'markview:toc-collapsed'
 // 编辑区与预览内容区（不含目录）共用的最小像素宽度；同时供 CSS 兜底（--min-pane-width）。
 const MIN_PANE_WIDTH = 300
 const DIVIDER_WIDTH = 1
@@ -66,6 +67,9 @@ export const createLayoutSession = () => {
 
     // TOC 是否可见（>900px）；分栏拖拽的可用宽度需扣除 TOC。此处先声明，供下方 onMove 引用。
     const isTocVisible = useMediaQuery('(min-width: 901px)', true)
+    // 用户手动收起目录（持久化）；与断点可见性相互独立，最终是否占位看 isTocShown。
+    const isTocCollapsed = useLocalStoragePreference(TOC_COLLAPSED_STORAGE_KEY, false)
+    const isTocShown = computed(() => isTocVisible.value && !isTocCollapsed.value)
     // 窄屏（≤768px）纵向堆叠：编辑区/预览区固定分屏，横向分栏拖拽在此失效——
     // 既无视觉效果（pane 宽度被 100% 覆盖），又会静默污染 editorWidth 并持久化，故守卫掉。
     const isStacked = useMediaQuery('(max-width: 768px)', false)
@@ -92,7 +96,7 @@ export const createLayoutSession = () => {
             const container = containerRef.value
             if (!container) return
             const rect = container.getBoundingClientRect()
-            const tocPx = isTocVisible.value ? tocWidth.value : 0
+            const tocPx = isTocShown.value ? tocWidth.value : 0
             // 拖拽点即编辑区右边界；上限保证预览内容区（扣除 TOC 与两条分隔线）不小于最小宽度。
             const maxEditor = rect.width - tocPx - DIVIDER_WIDTH * 2 - MIN_PANE_WIDTH
             const safeMaxEditor = Math.max(MIN_PANE_WIDTH, maxEditor)
@@ -130,7 +134,7 @@ export const createLayoutSession = () => {
     // 目录显示宽 = min(存储值, 可用空间)。可用空间 = 容器实宽扣除 编辑区最小 + 预览内容最小 + 两条分隔线，
     // 剩下才留给目录。宽屏时可用空间充裕→保留用户存储值；窗口收窄时目录随之收缩，preview-panel 外边界不再被撑破。
     const tocWidthStyle = computed(() => {
-        if (!isTocVisible.value) return '0px'
+        if (!isTocShown.value) return '0px'
         const w = containerWidth.value
         if (!w) return `${tocWidth.value}px` // 测量前回退存储值，避免首帧闪烁
         const maxToc = w - MIN_PANE_WIDTH * 2 - DIVIDER_WIDTH * 2
@@ -149,7 +153,7 @@ export const createLayoutSession = () => {
         }
     })
     const startTocResize = (event) => {
-        if (isTocVisible.value) tocResize.start(event)
+        if (isTocShown.value) tocResize.start(event)
     }
 
     return {
@@ -172,9 +176,15 @@ export const createLayoutSession = () => {
         tocWidthStyle,
         isTocResizing: tocResize.isActive,
         startTocResize,
+        isTocVisible,
+        isTocCollapsed,
+        isTocShown,
 
         setCollapsed(value) {
             isEditorCollapsed.value = value
+        },
+        setTocCollapsed(value) {
+            isTocCollapsed.value = Boolean(value)
         },
         setScrollSyncEnabled(value) {
             isScrollSyncEnabled.value = value

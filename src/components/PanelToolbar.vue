@@ -1,6 +1,10 @@
 <template>
     <div class="panel-toolbar">
-        <FileSwitcher class="panel-toolbar__switcher" />
+        <!-- 文件名 + 保存状态：状态描述的是这份文档，紧跟文件名，折叠/展开两态都可见 -->
+        <div class="panel-toolbar__identity">
+            <FileSwitcher class="panel-toolbar__switcher" />
+            <SaveStatus />
+        </div>
 
         <div class="panel-toolbar__actions">
             <!-- 编辑区专属：新建、清空 -->
@@ -108,6 +112,9 @@
                     aria-hidden="true"
                 />
             </button>
+
+            <!-- 预览区专属：目录开关，放最右侧，与下方目录列对齐 -->
+            <TocToggle v-if="context === 'preview'" />
         </div>
     </div>
 </template>
@@ -124,6 +131,8 @@ import { shortcutLabel } from '../composables/shortcuts.js'
 import { useWorkspace } from '../workspace/workspaceKey.js'
 import FileSwitcher from './FileSwitcher.vue'
 import PanelToolbarMenu from './PanelToolbarMenu.vue'
+import SaveStatus from './SaveStatus.vue'
+import TocToggle from './TocToggle.vue'
 
 defineProps({
     context: {
@@ -146,8 +155,22 @@ const { disk, actions, share, openImportPicker, createNewDocument } = useWorkspa
     min-width: 0;
 }
 
-.panel-toolbar__switcher {
+/* 下拉菜单改以整块区域为定位容器：文件名收缩后，菜单宽度仍按原先的可用宽度计算 */
+.panel-toolbar__identity {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
     flex: 1;
+    min-width: 0;
+}
+
+/* 文件名按内容收缩，让保存状态紧贴其后；空间不足时由文件名省略让位。
+   双类选择器压过 FileSwitcher 自身的 flex: 1 / 移动端定宽，不依赖样式表加载顺序 */
+.panel-toolbar__identity .panel-toolbar__switcher {
+    position: static;
+    flex: 0 1 auto;
+    width: auto;
     min-width: 0;
 }
 
@@ -159,10 +182,6 @@ const { disk, actions, share, openImportPicker, createNewDocument } = useWorkspa
 }
 
 @media (max-width: 768px) {
-    .panel-toolbar__switcher {
-        flex: 1;
-    }
-
     /* 移动端为上下布局，折叠/展开箭头旋转 90° 指向上下方向 */
     .panel-toolbar__collapse-icon {
         transform: rotate(90deg);

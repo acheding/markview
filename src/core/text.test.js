@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { clamp, countImages, countWords, escapeHtml, stripHtml, stripImageData } from './text.js'
+import {
+    clamp,
+    countImages,
+    countWords,
+    escapeHtml,
+    estimateReadingMinutes,
+    stripHtml,
+    stripImageData
+} from './text.js'
 
 describe('text utilities', () => {
     it('clamps a value into range', () => {
@@ -17,6 +25,17 @@ describe('text utilities', () => {
     it('strips simple html and counts mixed Chinese and English words', () => {
         expect(stripHtml('<strong>MarkView</strong> 文档')).toBe('MarkView 文档')
         expect(countWords("MarkView 支持 Markdown previewer's flow")).toBe(6)
+    })
+
+    it('estimates reading minutes with separate Chinese and English speeds', () => {
+        expect(estimateReadingMinutes('')).toBe(0)
+        expect(estimateReadingMinutes('# --- **')).toBe(0)
+        expect(estimateReadingMinutes('一句话')).toBe(1)
+        expect(estimateReadingMinutes('字'.repeat(400))).toBe(1)
+        expect(estimateReadingMinutes('字'.repeat(401))).toBe(2)
+        expect(estimateReadingMinutes('word '.repeat(200))).toBe(1)
+        // 200 汉字（0.5 分钟）+ 100 英文词（0.5 分钟）= 1 分钟
+        expect(estimateReadingMinutes(`${'字'.repeat(200)} ${'word '.repeat(100)}`)).toBe(1)
     })
 
     it('strips inline image base64 data so stats ignore it', () => {
