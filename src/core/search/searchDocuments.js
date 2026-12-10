@@ -1,4 +1,4 @@
-import { findAllTextMatches, normalizeQuery } from './match.js'
+import { findAllTextMatches, findTextMatch, normalizeQuery } from './match.js'
 import { buildSnippet } from './snippet.js'
 
 const MAX_SEARCH_RESULTS = 80
@@ -33,7 +33,7 @@ export const searchDocuments = (files, rawQuery, { activeFileId = '', limit = MA
     for (const { file } of ordered) {
         if (results.length >= limit) break
 
-        if (file.name.toLowerCase().includes(term)) {
+        if (findTextMatch(file.name, term)) {
             results.push({
                 id: `${file.id}:name`,
                 fileId: file.id,

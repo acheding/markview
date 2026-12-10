@@ -22,6 +22,10 @@ describe('normalizeQuery', () => {
         expect(normalizeQuery('  Test ')).toBe('test')
         expect(normalizeQuery(null)).toBe('')
     })
+
+    it('folds lookalike and full-width characters', () => {
+        expect(normalizeQuery(' ⽅法 ＡＢＣ　')).toBe('方法 abc')
+    })
 })
 
 describe('findTextMatch', () => {
@@ -60,6 +64,32 @@ describe('findAllTextMatches', () => {
             { from: 1, to: 3 },
             { from: 2, to: 4 }
         ])
+    })
+
+    it('matches lookalike characters via NFKC folding and returns original offsets', () => {
+        // 康熙部首 "⽅"（U+2F45）与 "方" 互相命中，双向都成立。
+        expect(findAllTextMatches('方法 ⽅法', '方法')).toEqual([
+            { from: 0, to: 2 },
+            { from: 3, to: 5 }
+        ])
+        expect(findTextMatch('方法', '⽅法')).toEqual({ from: 0, to: 2 })
+        // CJK 兼容汉字、全角字母
+        expect(findTextMatch('黄金', '金')).toEqual({ from: 1, to: 2 })
+        expect(findTextMatch('x ＡＢＣ', 'abc')).toEqual({ from: 2, to: 5 })
+    })
+
+    it('maps folded matches back to original offsets when folding changes length', () => {
+        // 组合序列 "e" + U+0301 折叠为 1 个码元，原文占 2 个。
+        expect(findTextMatch('café ok', 'café')).toEqual({ from: 0, to: 5 })
+        expect(findTextMatch('café', 'café')).toEqual({ from: 0, to: 4 })
+        // "㎡" 折叠为 "m2"（变长），其后的命中偏移仍按原文计算。
+        expect(findTextMatch('㎡ 单价', '单价')).toEqual({ from: 2, to: 4 })
+        expect(findTextMatch('100㎡', 'm2')).toEqual({ from: 3, to: 4 })
+    })
+
+    it('does not double count matches folded out of a single expanding character', () => {
+        // "ﬃ" 折叠为 "ffi"，两处 "f" 都还原到同一个原文字符。
+        expect(findAllTextMatches('ﬃ', 'f')).toEqual([{ from: 0, to: 1 }])
     })
 
     it('returns an empty array for empty or missing matches', () => {
