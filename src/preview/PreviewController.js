@@ -142,7 +142,7 @@ export const createPreviewController = ({ contentEl }) => {
 
         scrollToTop: () => contentEl.scrollTo({ top: 0, behavior: 'smooth' }),
 
-        // 搜索高亮：match = { lineNumber, from, query } 或 null（清除）
+        // 搜索高亮：match = { lineNumber, from, occurrence, query } 或 null（清除）
         setSearchHighlight(match) {
             const block = match ? blockRecordForLine(match.lineNumber) : null
             if (!block) {
@@ -150,9 +150,16 @@ export const createPreviewController = ({ contentEl }) => {
                 return
             }
 
-            // 锚点 = 命中行在渲染文本中的行下标（相对内容起始行）+ 行内列偏移，
-            // 供块内多处同词命中时选中正确的那处（多行代码块最典型）。
-            const anchor = { relativeLine: match.lineNumber - block.contentLine, column: match.from ?? 0 }
+            // 锚点 = 命中行在渲染文本中的行下标（相对内容起始行）+ 行内列偏移 + 行内第几处命中，
+            // 供块内多处同词命中时选中正确的那处（多行代码块、表格同一行多处命中最典型）。
+            // 声明了 data-source-content-line 的代码类块渲染文本与源码逐字一致，列偏移可信（verbatim）；
+            // 其余块的行内 Markdown 标记已被渲染掉，只能靠命中的先后次序。
+            const anchor = {
+                relativeLine: match.lineNumber - block.contentLine,
+                column: match.from ?? 0,
+                occurrence: match.occurrence ?? 0,
+                verbatim: 'sourceContentLine' in block.element.dataset
+            }
             applyPreviewHighlight(contentEl, block.element, match.query, anchor)
         },
 

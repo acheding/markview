@@ -18,12 +18,17 @@ const isSearchableTextNode = (node) => {
     return true
 }
 
-// 块内多处同词命中时，按锚点（relativeLine = 命中行在渲染文本中的行下标 + column = 行内列偏移）
-// 挑选与搜索结果对应的那一处。行下标由生产端的 data-source-content-line 契约保证精确
-//（围栏行不进渲染文本，由渲染器声明内容起始行），行映射只在渲染文本保留换行的块
-//（代码块 / mermaid 源码）成立。列能对上的最准（代码块文本与源码逐字符一致）；
-// 对不上取该行首个命中（如首行前拼了语言角标文本导致列整体偏移）；
-// 行也对不上（段落等无换行块）退回首个命中，即原有行为。
+// 块内多处同词命中时，按锚点挑选与搜索结果对应的那一处：
+//   relativeLine = 命中行在渲染文本中的行下标；column = 源码行内列偏移；
+//   occurrence = 命中是源码行内第几处；verbatim = 渲染文本与源码逐字一致（代码类块）。
+// 行下标由生产端的 data-source-content-line 契约保证精确（围栏行不进渲染文本，由渲染器
+// 声明内容起始行）；表格每个 body 行自带 data-source-line，块内只有一行，同样成立。
+// 在锚点行内：
+//   - verbatim 块列能对上的最准；对不上（如首行前拼了含搜索词的语言角标）再按 occurrence。
+//   - 其他块（表格行、段落等）的反引号、竖线等标记已被渲染掉，列会整体偏移，甚至可能碰巧
+//     对上别的命中，故只按 occurrence 取该行第 n 个命中——标记不改变命中的先后次序。
+//   - 该行命中不足 n 个（如某处命中落在不渲染的链接 URL 里）取该行首个命中。
+// 行对不上（无换行的多行段落等）退回首个命中，即原有行为。
 const pickAnchoredMatch = (matches, text, anchor) => {
     if (matches.length < 2) return matches[0] ?? null
     if (!Number.isFinite(anchor?.relativeLine) || anchor.relativeLine < 0) return matches[0]
@@ -40,9 +45,10 @@ const pickAnchoredMatch = (matches, text, anchor) => {
         return { match, line, column: match.from - lineStarts[line] }
     })
 
-    const onAnchorLine = (item) => item.line === anchor.relativeLine
-    const picked =
-        located.find((item) => onAnchorLine(item) && item.column === anchor.column) ?? located.find(onAnchorLine)
+    const onLine = located.filter((item) => item.line === anchor.relativeLine)
+    const occurrence = Number.isInteger(anchor.occurrence) && anchor.occurrence >= 0 ? anchor.occurrence : 0
+    const byColumn = anchor.verbatim ? onLine.find((item) => item.column === anchor.column) : null
+    const picked = byColumn ?? onLine[occurrence] ?? onLine[0]
     return picked?.match ?? matches[0]
 }
 
@@ -85,7 +91,7 @@ export const clearPreviewHighlight = (contentEl) => {
 }
 
 // 在指定块内高亮匹配文本。优先用 CSS Custom Highlight（不改 DOM），否则降级为 outline class。
-// anchor（可选）：{ relativeLine, column }，用于块内多处同词命中时选中搜索结果对应的那处。
+// anchor（可选）：{ relativeLine, column, occurrence, verbatim }，用于块内多处同词命中时选中搜索结果对应的那处。
 export const applyPreviewHighlight = (contentEl, target, query, anchor) => {
     clearPreviewHighlight(contentEl)
     if (!target) return false

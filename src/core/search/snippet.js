@@ -1,4 +1,4 @@
-import { findAllTextMatches, findTextMatch, normalizeQuery } from './match.js'
+import { findAllTextMatches, normalizeQuery } from './match.js'
 
 // 摘要按 2 行截断（-webkit-line-clamp: 2）显示，命中词必须落在可视的前 2 行内。
 // 前置上下文保持较小，使命中词稳定出现在第 1 行——窄搜索框（如 400px）也不会把高亮挤出可视区。
@@ -12,7 +12,9 @@ const truncateEnd = (text, maxLength) => {
 }
 
 // 围绕命中词裁剪上下文摘要，供搜索结果列表展示。
-export const buildSnippet = (line, rawTerm) => {
+// occurrence：围绕本行第几处命中裁剪（同一行多处命中各自一条结果）。空白折叠后
+// 找不到该序号的命中（极少见，如搜索词含连续空白）时退回首个命中。
+export const buildSnippet = (line, rawTerm, occurrence = 0) => {
     const text = String(line || '')
         .trim()
         .replace(/\s+/g, ' ')
@@ -20,7 +22,8 @@ export const buildSnippet = (line, rawTerm) => {
     if (!text) return '空行'
     if (!term) return truncateEnd(text, SNIPPET_FALLBACK_LENGTH)
 
-    const match = findTextMatch(text, term)
+    const matches = findAllTextMatches(text, term)
+    const match = matches[occurrence] ?? matches[0]
     if (!match) return truncateEnd(text, SNIPPET_FALLBACK_LENGTH)
 
     // 命中词固定落在摘要开头附近（前置约 SNIPPET_CONTEXT_BEFORE 字）。
