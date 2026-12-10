@@ -1,6 +1,21 @@
-# README
+# MarkView
 
 [简体中文](https://github.com/acheding/markview/blob/master/README.md) | **English**
+
+<!-- github-only:start -->
+
+[![CI](https://github.com/acheding/markview/actions/workflows/ci.yml/badge.svg)](https://github.com/acheding/markview/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/acheding/markview)](LICENSE)
+[![Live demo](https://img.shields.io/badge/demo-markview.art-4c8bf5)](https://markview.art)
+
+**Try it now: [markview.art](https://markview.art)** — runs right in your browser, nothing to install, no sign-up.
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark.en.png" />
+    <img src="docs/screenshots/light.en.png" alt="MarkView screenshot: editor on the left, live preview on the right" />
+</picture>
+
+<!-- github-only:end -->
 
 A Markdown live-preview tool that runs entirely in your browser: write on the left, see it rendered on the right instantly. Every document is stored in your own browser — no sign-up, no network, no server. Dark / light themes, a command palette, share links, and it can be installed to your desktop for offline use.
 
