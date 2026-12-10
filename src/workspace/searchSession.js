@@ -45,6 +45,7 @@ export const createSearchSession = ({ files, activeFileId }) => {
                 lineNumber: result.lineNumber,
                 from: result.match?.from ?? 0,
                 to: result.match?.to ?? 0,
+                occurrence: result.occurrence ?? 0,
                 query: result.query
             }
         } else {

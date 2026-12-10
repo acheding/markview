@@ -1,4 +1,4 @@
-import { normalizeQuery } from './match.js'
+import { findAllTextMatches, normalizeQuery } from './match.js'
 import { buildSnippet } from './snippet.js'
 
 const MAX_SEARCH_RESULTS = 80
@@ -11,6 +11,7 @@ const MAX_SEARCH_RESULTS = 80
  *   kind: 'name' | 'line',
  *   lineNumber: number | null,     // 1-based，kind='name' 时为 null
  *   match: { from, to } | null,    // 行内列偏移
+ *   occurrence: number | null,     // 本行第几处命中（0-based），同一行多处命中各自一条结果；kind='name' 时为 null
  *   excerpt: string,               // 摘要
  *   query: string                  // 已归一化的搜索词
  * }
@@ -40,26 +41,30 @@ export const searchDocuments = (files, rawQuery, { activeFileId = '', limit = MA
                 kind: 'name',
                 lineNumber: null,
                 match: null,
+                occurrence: null,
                 excerpt: buildSnippet(file.name, term),
                 query: term
             })
         }
 
+        // 同一行的每处命中各自一条结果，否则行内第二处起的命中既跳不过去也无法高亮。
         const lines = file.content.split('\n')
         for (let index = 0; index < lines.length && results.length < limit; index += 1) {
-            const from = lines[index].toLowerCase().indexOf(term)
-            if (from < 0) continue
+            const matches = findAllTextMatches(lines[index], term)
 
-            results.push({
-                id: `${file.id}:line:${index}`,
-                fileId: file.id,
-                fileName: file.name,
-                kind: 'line',
-                lineNumber: index + 1,
-                match: { from, to: from + term.length },
-                excerpt: buildSnippet(lines[index], term),
-                query: term
-            })
+            for (let occurrence = 0; occurrence < matches.length && results.length < limit; occurrence += 1) {
+                results.push({
+                    id: `${file.id}:line:${index}:${occurrence}`,
+                    fileId: file.id,
+                    fileName: file.name,
+                    kind: 'line',
+                    lineNumber: index + 1,
+                    match: matches[occurrence],
+                    occurrence,
+                    excerpt: buildSnippet(lines[index], term, occurrence),
+                    query: term
+                })
+            }
         }
     }
 

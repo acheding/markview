@@ -21,6 +21,15 @@ describe('searchDocuments', () => {
         expect(lineResult).toMatchObject({ fileId: 'a', kind: 'line', lineNumber: 2, match: { from: 0, to: 4 } })
     })
 
+    it('emits one result per occurrence on the same line', () => {
+        const results = searchDocuments([{ id: 'c', name: 'c.md', content: '`Mark` and mark', updatedAt: 1 }], 'mark')
+
+        expect(results).toMatchObject([
+            { id: 'c:line:0:0', lineNumber: 1, match: { from: 1, to: 5 }, occurrence: 0 },
+            { id: 'c:line:0:1', lineNumber: 1, match: { from: 11, to: 15 }, occurrence: 1 }
+        ])
+    })
+
     it('prioritizes results from the active file', () => {
         const results = searchDocuments(files, 'mark', { activeFileId: 'a' })
         expect(results[0].fileId).toBe('a')

@@ -131,7 +131,7 @@ describe('applyPreviewHighlight', () => {
         // "ni" 在渲染行 0 "denied"（列 8）与渲染行 1 "warning"（列 10）各有一处命中。
         const target = makeTarget([{ text: "const denied = 1\ntoast('warning')", parentSelectors: [] }])
 
-        applyPreviewHighlight(contentEl, target, 'ni', { relativeLine: 1, column: 10 })
+        applyPreviewHighlight(contentEl, target, 'ni', { relativeLine: 1, column: 10, verbatim: true })
 
         const ranges = currentHighlights.get(HIGHLIGHT_NAME).ranges
         expect(ranges).toHaveLength(1)
@@ -143,12 +143,51 @@ describe('applyPreviewHighlight', () => {
     it('锚点列对不上（如角标文本导致列偏移）：取该行首个命中', () => {
         const target = makeTarget([{ text: 'denied\nprefix denied', parentSelectors: [] }])
 
-        applyPreviewHighlight(contentEl, target, 'ni', { relativeLine: 1, column: 5 })
+        applyPreviewHighlight(contentEl, target, 'ni', { relativeLine: 1, column: 5, verbatim: true })
 
         const ranges = currentHighlights.get(HIGHLIGHT_NAME).ranges
         expect(ranges).toHaveLength(1)
         // 列 5 无精确命中，退到渲染行 1 的首个 "ni"：行起点 7 + 列 9。
         expect(ranges[0].startOffset).toBe(16)
+    })
+
+    it('verbatim 块列优先于 occurrence：首行角标含搜索词时仍按列选中源码里的那处', () => {
+        // 代码块首行前拼了角标 "json"，源码首行 `{"json": 1}` 的第 0 处命中在源码列 2，渲染列 6。
+        const target = makeTarget([{ text: 'json{"json": 1}', parentSelectors: [] }])
+
+        applyPreviewHighlight(contentEl, target, 'json', {
+            relativeLine: 0,
+            column: 6,
+            occurrence: 0,
+            verbatim: true
+        })
+
+        expect(currentHighlights.get(HIGHLIGHT_NAME).ranges[0].startOffset).toBe(6)
+    })
+
+    it('表格行等非 verbatim 块：按行内第几处命中选中，不被碰巧对上的列带偏', () => {
+        // 源码行 "| 法务 | `ab` 和 `ab` |"：第 1 处命中（occurrence 1）源码列 13；
+        // 渲染文本 "法务ab 和 ab" 中第 0 处的列为 2，第 1 处为 7。
+        const target = makeTarget([
+            { text: '法务', parentSelectors: [] },
+            { text: 'ab 和 ab', parentSelectors: [] }
+        ])
+
+        applyPreviewHighlight(contentEl, target, 'ab', { relativeLine: 0, column: 2, occurrence: 1 })
+
+        // 即使源码列 2 碰巧等于渲染里第 0 处的列，也按 occurrence 选第 1 处：节点内偏移 5。
+        const ranges = currentHighlights.get(HIGHLIGHT_NAME).ranges
+        expect(ranges).toHaveLength(1)
+        expect(ranges[0].startContainer.data).toBe('ab 和 ab')
+        expect(ranges[0].startOffset).toBe(5)
+    })
+
+    it('行内命中不足 occurrence 个：取该行首个命中', () => {
+        const target = makeTarget([{ text: 'ab ab', parentSelectors: [] }])
+
+        applyPreviewHighlight(contentEl, target, 'ab', { relativeLine: 0, column: 0, occurrence: 4 })
+
+        expect(currentHighlights.get(HIGHLIGHT_NAME).ranges[0].startOffset).toBe(0)
     })
 
     it('锚点行超出渲染文本行数（段落等无换行块）：退回首个命中', () => {
