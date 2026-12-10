@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { findAllTextMatches, findTextMatch, normalizeQuery } from './match.js'
+import { findAllTextMatches, findTextMatch, mergeMatchRanges, normalizeQuery } from './match.js'
+
+describe('mergeMatchRanges', () => {
+    it('merges overlapping and touching ranges, keeps disjoint ones', () => {
+        expect(
+            mergeMatchRanges([
+                { from: 0, to: 2 },
+                { from: 1, to: 3 },
+                { from: 3, to: 4 },
+                { from: 6, to: 8 }
+            ])
+        ).toEqual([
+            { from: 0, to: 4 },
+            { from: 6, to: 8 }
+        ])
+    })
+})
 
 describe('normalizeQuery', () => {
     it('trims and lowercases the query', () => {
@@ -34,6 +50,14 @@ describe('findAllTextMatches', () => {
     it('advances past each match to avoid overlaps', () => {
         expect(findAllTextMatches('aaaa', 'aa')).toEqual([
             { from: 0, to: 2 },
+            { from: 2, to: 4 }
+        ])
+    })
+
+    it('returns overlapping matches when overlap is enabled', () => {
+        expect(findAllTextMatches('aaaa', 'aa', { overlap: true })).toEqual([
+            { from: 0, to: 2 },
+            { from: 1, to: 3 },
             { from: 2, to: 4 }
         ])
     })

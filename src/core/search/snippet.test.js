@@ -40,6 +40,13 @@ describe('splitMatchParts', () => {
         ])
     })
 
+    it('highlights the union of overlapping matches for repeated characters', () => {
+        expect(splitMatchParts('哈哈哈哈哈！', '哈哈')).toEqual([
+            { text: '哈哈哈哈哈', match: true },
+            { text: '！', match: false }
+        ])
+    })
+
     it('returns the whole text unmatched for an empty query', () => {
         expect(splitMatchParts('text', '')).toEqual([{ text: 'text', match: false }])
     })
