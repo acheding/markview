@@ -97,6 +97,36 @@ MarkView runs entirely in your browser, and documents are stored in this site's 
 
 Documents linked to a local file are the exception: the real content is that file on your computer, and once written back with `Ctrl + S` it survives clearing browser data — just open the file again.
 
+<!-- github-only:start -->
+
+## Why MarkView
+
+I wanted a Markdown editor I could open from a URL and start writing in: nothing to install, no account, nothing uploaded. So every document in MarkView lives only in your own browser, and share links compress the whole document into the link itself, without going through a server.
+
+## Development
+
+Requires Node 22 and pnpm.
+
+1. `pnpm install` to install dependencies
+2. `pnpm dev` to start the dev server
+3. `pnpm check` to run lint, format check, tests and build (the same command CI runs)
+
+Stack: Vue 3, CodeMirror 6, marked, KaTeX, Mermaid, Vite, vite-plugin-pwa.
+
+## Contributing
+
+Issues and pull requests are welcome. Please run `pnpm check` before opening a PR, and open an issue first for larger changes.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE)
+
+<!-- github-only:end -->
+
 ## Markdown Syntax Demo
 
 The content below shows the common Markdown syntax MarkView supports. Edit it in the editor on the left and watch the result on the right.
