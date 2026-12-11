@@ -97,6 +97,36 @@ MarkView 完全运行在你的浏览器里，文档保存在当前站点的浏�
 
 关联了本地文件的文档是例外：内容真身是你电脑上的那个文件，`Ctrl + S` 写回后不受浏览器数据清理影响——清理后重新打开该文件即可。
 
+<!-- github-only:start -->
+
+## 为什么做 MarkView
+
+想要一个打开网址就能写的 Markdown 编辑器：不用安装，不用登录，写的东西不上传到任何地方。所以 MarkView 的所有文档都只存在你自己的浏览器里；分享链接把整篇文档压缩进链接本身，也不经过服务器。
+
+## 本地开发
+
+需要 Node 22 和 pnpm。
+
+1. `pnpm install` 安装依赖
+2. `pnpm dev` 启动开发服务器
+3. `pnpm check` 运行 lint、格式检查、测试和构建（CI 跑的就是这条）
+
+技术栈：Vue 3、CodeMirror 6、marked、KaTeX、Mermaid、Vite、vite-plugin-pwa。
+
+## 参与贡献
+
+欢迎提 Issue 和 Pull Request。提 PR 前请先跑一遍 `pnpm check`。较大的改动建议先开 Issue 聊一下思路。
+
+## 更新日志
+
+见 [CHANGELOG.md](CHANGELOG.md)。
+
+## 许可证
+
+[MIT](LICENSE)
+
+<!-- github-only:end -->
+
 ## Markdown 语法演示
 
 以下内容演示 MarkView 支持的常见 Markdown 语法，可直接在左侧编辑区修改，右侧立刻看到效果。
