@@ -22,6 +22,12 @@ export const editorTheme = EditorView.theme({
         padding: 'var(--editor-content-padding-y) 0',
         caretColor: 'var(--color-accent)'
     },
+    // minimalSetup 的 drawSelection 会隐藏原生光标、改画 .cm-cursor；其基础样式按亮色写死黑色，
+    // 暗色背景下几乎不可见，故改用随主题变化的强调色（上面的 caretColor 只作用于原生光标）。
+    '.cm-cursor, .cm-dropCursor': {
+        borderLeftColor: 'var(--color-accent)',
+        borderLeftWidth: '2px'
+    },
     '.cm-line': {
         padding: '0 var(--editor-line-padding-x)'
     },
